@@ -18,11 +18,9 @@ import org.springframework.test.web.servlet.MockMvc;
 @Import(PostgresTestConfig.class)
 class HelloApiIntegrationTest {
 
-    @Autowired
-    MockMvc mvc;
+    @Autowired MockMvc mvc;
 
-    @Autowired
-    JdbcTemplate jdbc;
+    @Autowired JdbcTemplate jdbc;
 
     @Test
     void helloReadsTheCompanyFromPostgres() throws Exception {
@@ -37,7 +35,8 @@ class HelloApiIntegrationTest {
     void helloReturnsWhateverIsInTheDatabase() throws Exception {
         jdbc.update("UPDATE company SET name = 'Changed in the database'");
         try {
-            mvc.perform(get("/api/hello")).andExpect(jsonPath("$.companyName").value("Changed in the database"));
+            mvc.perform(get("/api/hello"))
+                    .andExpect(jsonPath("$.companyName").value("Changed in the database"));
         } finally {
             jdbc.update("UPDATE company SET name = 'Medina Co. SARL (demo company)'");
         }

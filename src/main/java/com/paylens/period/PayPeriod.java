@@ -5,7 +5,6 @@ import java.time.YearMonth;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/** A pay period is one calendar month, written {@code 2026-12}. See ADR 0004. */
 public record PayPeriod(int year, int month) implements Comparable<PayPeriod> {
 
     private static final Pattern TEXT = Pattern.compile("^(\\d{4})-(0[1-9]|1[0-2])$");
@@ -55,7 +54,9 @@ public record PayPeriod(int year, int month) implements Comparable<PayPeriod> {
 
     @Override
     public int compareTo(PayPeriod other) {
-        return year != other.year ? Integer.compare(year, other.year) : Integer.compare(month, other.month);
+        return year != other.year
+                ? Integer.compare(year, other.year)
+                : Integer.compare(month, other.month);
     }
 
     @Override

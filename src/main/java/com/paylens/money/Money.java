@@ -6,13 +6,7 @@ import java.math.RoundingMode;
 import java.util.Currency;
 import java.util.Objects;
 
-/**
- * An amount of Tunisian dinars, always held with exactly 3 decimals (millimes).
- *
- * <p>This class is the only place in Paylens that rounds money. Every method that can
- * produce more than 3 decimals (multiplication, division, percentages) rounds once, on
- * the way out, with {@link #ROUNDING}. See ADR 0003.
- */
+/** The only class that rounds money: once, half up, on the way out (ADR 0003). */
 public final class Money implements Comparable<Money> {
 
     public static final Currency TND = Currency.getInstance("TND");
@@ -58,7 +52,6 @@ public final class Money implements Comparable<Money> {
         return new Money(amount.negate());
     }
 
-    /** Multiplies by a factor (for example 12 months) and rounds once. */
     public Money times(BigDecimal factor) {
         return new Money(amount.multiply(factor));
     }
@@ -68,7 +61,6 @@ public final class Money implements Comparable<Money> {
         return new Money(amount.multiply(ratePercent).movePointLeft(2));
     }
 
-    /** Divides by a divisor (for example 12 months) and rounds once. */
     public Money dividedBy(BigDecimal divisor) {
         return new Money(amount.divide(divisor, MathContext.DECIMAL128));
     }
@@ -104,7 +96,6 @@ public final class Money implements Comparable<Money> {
         return amount.hashCode();
     }
 
-    /** Plain decimal text with 3 decimals, for example {@code 2161.884}. */
     @Override
     public String toString() {
         return amount.toPlainString();

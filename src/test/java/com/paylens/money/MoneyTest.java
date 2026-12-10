@@ -44,18 +44,21 @@ class MoneyTest {
 
     @Test
     void addsAndSubtractsExactly() {
-        Money net = Money.of("3000.000")
-                .minus(Money.of("290.400"))
-                .minus(Money.of("535.001"))
-                .minus(Money.of("12.715"));
+        Money net =
+                Money.of("3000.000")
+                        .minus(Money.of("290.400"))
+                        .minus(Money.of("535.001"))
+                        .minus(Money.of("12.715"));
         assertThat(net.toString()).isEqualTo("2161.884");
         assertThat(Money.of("0.1").plus(Money.of("0.2")).toString()).isEqualTo("0.300");
     }
 
     @Test
     void dividesWithRounding() {
-        assertThat(Money.of("6420.016").dividedBy(new BigDecimal("12")).toString()).isEqualTo("535.001");
-        assertThatThrownBy(() -> Money.of(1).dividedBy(BigDecimal.ZERO)).isInstanceOf(ArithmeticException.class);
+        assertThat(Money.of("6420.016").dividedBy(new BigDecimal("12")).toString())
+                .isEqualTo("535.001");
+        assertThatThrownBy(() -> Money.of(1).dividedBy(BigDecimal.ZERO))
+                .isInstanceOf(ArithmeticException.class);
     }
 
     @Test
@@ -76,6 +79,7 @@ class MoneyTest {
 
     @Test
     void rejectsNull() {
-        assertThatThrownBy(() -> Money.of((BigDecimal) null)).isInstanceOf(NullPointerException.class);
+        assertThatThrownBy(() -> Money.of((BigDecimal) null))
+                .isInstanceOf(NullPointerException.class);
     }
 }

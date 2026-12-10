@@ -19,16 +19,23 @@ class PayPeriodTest {
 
     @Test
     void rejectsBadText() {
-        for (String bad : new String[] {"2026-13", "2026-00", "2026-1", "26-12", "2026/12", "", "December 2026"}) {
-            assertThatThrownBy(() -> PayPeriod.parse(bad)).isInstanceOf(IllegalArgumentException.class);
+        for (String bad :
+                new String[] {
+                    "2026-13", "2026-00", "2026-1", "26-12", "2026/12", "", "December 2026"
+                }) {
+            assertThatThrownBy(() -> PayPeriod.parse(bad))
+                    .isInstanceOf(IllegalArgumentException.class);
         }
-        assertThatThrownBy(() -> PayPeriod.parse(null)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> PayPeriod.parse(null))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test
     void rejectsBadNumbers() {
-        assertThatThrownBy(() -> new PayPeriod(2026, 0)).isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new PayPeriod(1999, 5)).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new PayPeriod(2026, 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new PayPeriod(1999, 5))
+                .isInstanceOf(IllegalArgumentException.class);
     }
 
     @Test

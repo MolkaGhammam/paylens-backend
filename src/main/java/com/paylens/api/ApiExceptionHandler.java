@@ -1,0 +1,28 @@
+package com.paylens.api;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+/** Every error is an RFC 7807 problem with a code; the frontend owns the words. */
+@RestControllerAdvice
+class ApiExceptionHandler {
+
+    @ExceptionHandler(ApiException.class)
+    ProblemDetail handle(ApiException e) {
+        return problem(e.status(), e.getMessage());
+    }
+
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    ProblemDetail handleInvalid() {
+        return problem(HttpStatus.BAD_REQUEST, "VALIDATION_FAILED");
+    }
+
+    private static ProblemDetail problem(HttpStatus status, String code) {
+        ProblemDetail problem = ProblemDetail.forStatus(status);
+        problem.setProperty("code", code);
+        return problem;
+    }
+}

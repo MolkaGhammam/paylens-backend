@@ -28,8 +28,7 @@ public class Company {
     @Column(nullable = false, length = 3)
     private String currency;
 
-    protected Company() {
-    }
+    protected Company() {}
 
     public Long getId() {
         return id;
