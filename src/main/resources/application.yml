@@ -1,0 +1,19 @@
+spring:
+  application:
+    name: paylens
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/paylens}
+    username: ${DB_USER:paylens}
+    password: ${DB_PASSWORD:paylens}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  flyway:
+    enabled: true
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
