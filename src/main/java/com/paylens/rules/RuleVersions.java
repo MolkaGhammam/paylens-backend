@@ -92,6 +92,6 @@ public class RuleVersions {
         if (value == null) {
             throw new IllegalStateException("Rule parameter missing: " + code);
         }
-        return value.stripTrailingZeros();
+        return value;
     }
 }
