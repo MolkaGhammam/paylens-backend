@@ -1,5 +1,6 @@
 package com.paylens.employee;
 
+import com.paylens.period.PayPeriod;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -80,6 +81,11 @@ public class Employee {
 
     public LocalDate getHireDate() {
         return hireDate;
+    }
+
+    public boolean isActiveIn(PayPeriod period) {
+        return !hireDate.isAfter(period.lastDay())
+                && (endDate == null || !endDate.isBefore(period.firstDay()));
     }
 
     public LocalDate getEndDate() {

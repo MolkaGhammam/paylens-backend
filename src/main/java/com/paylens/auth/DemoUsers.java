@@ -3,6 +3,7 @@ package com.paylens.auth;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -10,6 +11,7 @@ import org.springframework.stereotype.Component;
 /** The four demo people. They exist only in the dev profile, never in production. */
 @Component
 @Profile("dev")
+@Order(1)
 class DemoUsers implements ApplicationRunner {
 
     private static final String PASSWORD = "password";
