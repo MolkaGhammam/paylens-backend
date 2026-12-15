@@ -11,4 +11,6 @@ public interface PayrollRunRepository extends JpaRepository<PayrollRun, Long> {
     Optional<PayrollRun> findByPeriod(String period);
 
     boolean existsByPeriod(String period);
+
+    List<PayrollRun> findAllByStatus(RunStatus status);
 }
