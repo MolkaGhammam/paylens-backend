@@ -129,6 +129,17 @@ class CalculateApiTest {
     }
 
     @Test
+    void anEmployeeEditSendsTheRunBackToDraft() throws Exception {
+        fixSarra();
+        calculate(leila).andExpect(status().isOk());
+        fixSarra();
+        mvc.perform(get("/api/runs/2026-12").header("Authorization", leila))
+                .andExpect(jsonPath("$.status").value("DRAFT"))
+                .andExpect(jsonPath("$.totals").doesNotExist());
+        assertThat(payslipRows()).isZero();
+    }
+
+    @Test
     void onlyPayrollCanCalculate() throws Exception {
         calculate(karim).andExpect(status().isForbidden());
     }

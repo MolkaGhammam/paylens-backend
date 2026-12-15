@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,11 +23,17 @@ public class EmployeeService {
     private final EmployeeRepository employees;
     private final SalaryRepository salaries;
     private final LockedPeriods locked;
+    private final ApplicationEventPublisher events;
 
-    EmployeeService(EmployeeRepository employees, SalaryRepository salaries, LockedPeriods locked) {
+    EmployeeService(
+            EmployeeRepository employees,
+            SalaryRepository salaries,
+            LockedPeriods locked,
+            ApplicationEventPublisher events) {
         this.employees = employees;
         this.salaries = salaries;
         this.locked = locked;
+        this.events = events;
     }
 
     @Transactional(readOnly = true)
@@ -56,7 +63,7 @@ public class EmployeeService {
         employee.setFamily(form.familySituation(), form.children());
         employees.save(employee);
         salaries.save(new Salary(employee.getId(), gross, form.hireDate()));
-        return view(employee);
+        return changed(employee);
     }
 
     @Transactional
@@ -70,7 +77,7 @@ public class EmployeeService {
         employee.rename(form.fullName());
         employee.hiredOn(form.hireDate());
         employee.setFamily(form.familySituation(), form.children());
-        return view(employee);
+        return changed(employee);
     }
 
     /** A new gross takes effect on the first day no approved run covers, never before hire. */
@@ -83,13 +90,18 @@ public class EmployeeService {
                 .ifPresentOrElse(
                         s -> s.changeGross(gross),
                         () -> salaries.save(new Salary(employee.getId(), gross, from)));
-        return view(employee);
+        return changed(employee);
     }
 
     private Employee find(String number) {
         return employees
                 .findByNumber(number)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "EMPLOYEE_NOT_FOUND"));
+    }
+
+    private EmployeeView changed(Employee employee) {
+        events.publishEvent(new EmployeeChanged(employee.getNumber()));
+        return view(employee);
     }
 
     private EmployeeView view(Employee employee) {
