@@ -4,10 +4,13 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.paylens.money.Money;
 import com.paylens.payroll.engine.EmployeeMonth;
+import com.paylens.payroll.engine.LineCode;
 import com.paylens.payroll.engine.PayrollEngine;
+import com.paylens.payroll.engine.Payslip;
 import com.paylens.payroll.engine.RuleVersion;
 import com.paylens.support.PostgresTestConfig;
 import java.time.LocalDate;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -38,6 +41,17 @@ class RuleVersionsTest {
         assertThat(PayrollEngine.calculate(amira, december2026()).net()).hasToString("2161.884");
         assertThat(PayrollEngine.calculate(headWithTwoChildren, december2026()).net())
                 .hasToString("2175.843");
+    }
+
+    @Test
+    void storedInputsUsePlainNumbers() {
+        EmployeeMonth head = new EmployeeMonth(Money.of("3000.000"), true, 2);
+        Payslip payslip = PayrollEngine.calculate(head, december2026());
+        Map<String, Object> irpp = payslip.line(LineCode.IRPP).inputs();
+        Map<String, Object> css = payslip.line(LineCode.CSS).inputs();
+        assertThat(irpp.get("professionalExpenses")).hasToString("2000.000000");
+        assertThat(irpp.get("familyDeduction")).hasToString("500.000000");
+        assertThat(css.get("threshold")).hasToString("5000.000000");
     }
 
     @Test
