@@ -44,6 +44,18 @@ public class PayrollRun {
         this.openedAt = openedAt;
     }
 
+    void calculated() {
+        status = RunStatus.CALCULATED;
+    }
+
+    void backToDraft() {
+        status = RunStatus.DRAFT;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
     public String getPeriod() {
         return period;
     }

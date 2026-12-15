@@ -42,6 +42,14 @@ public class RuleVersions {
         return found.stream().findFirst().map(this::load);
     }
 
+    public long idOf(String version) {
+        return jdbc.queryForObject(
+                "SELECT id FROM rule_version WHERE rule_set = ? AND version = ?",
+                Long.class,
+                RULE_SET,
+                version);
+    }
+
     private record Header(long id, String version, LocalDate validFrom, LocalDate validTo) {}
 
     private RuleVersion load(Header header) {

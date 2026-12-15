@@ -18,7 +18,11 @@ final class RunViews {
             String ruleVersion,
             int readyCount,
             int total,
-            List<Person> employees) {}
+            List<Person> employees,
+            Totals totals) {}
+
+    /** Null until the run is calculated. */
+    record Totals(long headcount, String gross, String net, String employerCost) {}
 
     record OpenRun(String period) {}
 }

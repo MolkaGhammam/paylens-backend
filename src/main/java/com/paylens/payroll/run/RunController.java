@@ -36,6 +36,11 @@ class RunController {
         return service.open(body.period(), jwt.getSubject());
     }
 
+    @PostMapping("/{period}/calculate")
+    RunView calculate(@PathVariable String period) {
+        return service.calculate(period);
+    }
+
     @GetMapping("/{period}")
     RunView get(@PathVariable String period) {
         return service.get(period);

@@ -25,6 +25,15 @@ class ReadinessCheck {
 
     record Person(String number, String fullName, String gross, Status status) {}
 
+    /** salary is null when none is valid on the first day of the period. */
+    record Entry(Employee employee, Salary salary, Status status) {
+
+        Person person() {
+            String gross = salary == null ? null : Money.of(salary.getMonthlyGross()).toString();
+            return new Person(employee.getNumber(), employee.fullName(), gross, status);
+        }
+    }
+
     private final EmployeeRepository employees;
     private final SalaryRepository salaries;
 
@@ -34,10 +43,14 @@ class ReadinessCheck {
     }
 
     List<Person> check(PayPeriod period) {
+        return entries(period).stream().map(Entry::person).toList();
+    }
+
+    List<Entry> entries(PayPeriod period) {
         List<Salary> newestFirst = salaries.findAllByOrderByValidFromDesc();
         return employees.findAllByOrderByNumber().stream()
                 .filter(e -> e.isActiveIn(period))
-                .map(e -> person(e, salaryOn(newestFirst, e, period)))
+                .map(e -> entry(e, salaryOn(newestFirst, e, period)))
                 .toList();
     }
 
@@ -48,14 +61,13 @@ class ReadinessCheck {
                 .findFirst();
     }
 
-    private static Person person(Employee e, Optional<Salary> salary) {
+    private static Entry entry(Employee e, Optional<Salary> salary) {
         Status status =
                 salary.isEmpty()
                         ? Status.SALARY_MISSING
                         : e.familySituation() == null
                                 ? Status.FAMILY_SITUATION_MISSING
                                 : Status.READY;
-        String gross = salary.map(s -> Money.of(s.getMonthlyGross()).toString()).orElse(null);
-        return new Person(e.getNumber(), e.fullName(), gross, status);
+        return new Entry(e, salary.orElse(null), status);
     }
 }

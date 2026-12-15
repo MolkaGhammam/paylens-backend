@@ -2,13 +2,18 @@ package com.paylens.payroll.run;
 
 import com.paylens.api.ApiException;
 import com.paylens.auth.AppUserRepository;
+import com.paylens.money.Money;
 import com.paylens.payroll.engine.RuleVersion;
 import com.paylens.payroll.run.ReadinessCheck.Person;
 import com.paylens.payroll.run.ReadinessCheck.Status;
 import com.paylens.payroll.run.RunViews.RunRow;
 import com.paylens.payroll.run.RunViews.RunView;
+import com.paylens.payroll.run.RunViews.Totals;
+import com.paylens.payslip.PayslipRepository;
+import com.paylens.payslip.RunTotals;
 import com.paylens.period.PayPeriod;
 import com.paylens.rules.RuleVersions;
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
@@ -21,6 +26,8 @@ public class RunService {
 
     private final PayrollRunRepository runs;
     private final ReadinessCheck readiness;
+    private final RunCalculation calculation;
+    private final PayslipRepository payslips;
     private final RuleVersions rules;
     private final AppUserRepository users;
     private final Clock clock;
@@ -28,11 +35,15 @@ public class RunService {
     RunService(
             PayrollRunRepository runs,
             ReadinessCheck readiness,
+            RunCalculation calculation,
+            PayslipRepository payslips,
             RuleVersions rules,
             AppUserRepository users,
             Clock clock) {
         this.runs = runs;
         this.readiness = readiness;
+        this.calculation = calculation;
+        this.payslips = payslips;
         this.rules = rules;
         this.users = users;
         this.clock = clock;
@@ -45,9 +56,24 @@ public class RunService {
 
     @Transactional(readOnly = true)
     public RunView get(String period) {
-        PayrollRun run =
-                runs.findByPeriod(parse(period).toString())
-                        .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "RUN_NOT_FOUND"));
+        return view(find(period));
+    }
+
+    /** Pays everyone in the run; refused while someone is not ready. */
+    @Transactional
+    public RunView calculate(String period) {
+        PayrollRun run = find(period);
+        RuleVersion rules = ruleVersion(PayPeriod.parse(run.getPeriod()));
+        calculation.calculate(run, rules, this.rules.idOf(rules.version()));
+        return view(run);
+    }
+
+    private PayrollRun find(String period) {
+        return runs.findByPeriod(parse(period).toString())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "RUN_NOT_FOUND"));
+    }
+
+    private RunView view(PayrollRun run) {
         PayPeriod p = PayPeriod.parse(run.getPeriod());
         List<Person> people = readiness.check(p);
         int ready = (int) people.stream().filter(x -> x.status() == Status.READY).count();
@@ -57,7 +83,20 @@ public class RunService {
                 ruleVersion(p).version(),
                 ready,
                 people.size(),
-                people);
+                people,
+                totals(run));
+    }
+
+    private Totals totals(PayrollRun run) {
+        if (run.getStatus() == RunStatus.DRAFT) {
+            return null;
+        }
+        RunTotals t = payslips.totals(run.getId());
+        return new Totals(t.headcount(), text(t.gross()), text(t.net()), text(t.employerCost()));
+    }
+
+    private static String text(BigDecimal amount) {
+        return Money.of(amount).toString();
     }
 
     /** Opens the run for a month; the month must have a rule version and no run yet. */
@@ -81,7 +120,13 @@ public class RunService {
                                 readiness.check(PayPeriod.parse(run.getPeriod())).stream()
                                         .filter(x -> x.status() != Status.READY)
                                         .count();
-        return new RunRow(run.getPeriod(), run.getStatus(), run.getApprovedAt(), null, toFix);
+        Totals totals = totals(run);
+        return new RunRow(
+                run.getPeriod(),
+                run.getStatus(),
+                run.getApprovedAt(),
+                totals == null ? null : totals.net(),
+                toFix);
     }
 
     private RuleVersion ruleVersion(PayPeriod period) {
