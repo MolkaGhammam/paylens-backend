@@ -20,6 +20,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -40,9 +41,16 @@ class EmployeeApiTest {
 
     private String karim;
 
+    @Autowired JdbcTemplate jdbc;
+
     @BeforeEach
-    void signIn() throws Exception {
+    void signInWithNovemberApproved() throws Exception {
         karim = SignIn.bearer(mvc, json, "karim@medina-co.tn");
+        jdbc.update(
+                """
+                INSERT INTO payroll_run (period, status, opened_by, opened_at, approved_by, approved_at)
+                SELECT '2026-11', 'APPROVED', id, now(), id, now() FROM app_user
+                WHERE username = 'leila@medina-co.tn'""");
     }
 
     private ResultActions send(MockHttpServletRequestBuilder request, Object body)

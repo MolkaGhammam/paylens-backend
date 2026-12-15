@@ -33,6 +33,10 @@ public class AppUser {
 
     protected AppUser() {}
 
+    public Long getId() {
+        return id;
+    }
+
     public String getUsername() {
         return username;
     }
