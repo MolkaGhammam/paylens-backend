@@ -21,6 +21,7 @@ The API listens on http://localhost:8080 (health: `/actuator/health`). In the `d
 - `money/Money`: three decimals, the only class that rounds.
 - `period/PayPeriod`, `company/`.
 - `auth/`: login, JWT (8 hours), role rules; five failed attempts lock a username for 15 minutes.
+- `payroll/engine/`: the pure payroll engine (no Spring, no database). `rules/` loads the rule version in force from the database.
 - `api/`: errors as problem details with a `code`.
 - Flyway migrations in `src/main/resources/db/migration/`.
 

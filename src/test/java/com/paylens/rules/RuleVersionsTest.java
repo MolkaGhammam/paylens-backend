@@ -1,0 +1,47 @@
+package com.paylens.rules;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import com.paylens.money.Money;
+import com.paylens.payroll.engine.EmployeeMonth;
+import com.paylens.payroll.engine.PayrollEngine;
+import com.paylens.payroll.engine.RuleVersion;
+import com.paylens.support.PostgresTestConfig;
+import java.time.LocalDate;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.context.annotation.Import;
+
+@SpringBootTest
+@Import(PostgresTestConfig.class)
+class RuleVersionsTest {
+
+    @Autowired RuleVersions ruleVersions;
+
+    private RuleVersion december2026() {
+        return ruleVersions.validOn(LocalDate.of(2026, 12, 1)).orElseThrow();
+    }
+
+    @Test
+    void decemberUsesRuleVersion2026() {
+        RuleVersion rules = december2026();
+        assertThat(rules.version()).isEqualTo("2026.1");
+        assertThat(rules.brackets()).hasSize(8);
+        assertThat(rules.brackets().getLast().upperBound()).isNull();
+    }
+
+    @Test
+    void storedRulesReproduceTheWorkedExample() {
+        EmployeeMonth amira = new EmployeeMonth(Money.of("3000.000"), false, 0);
+        EmployeeMonth headWithTwoChildren = new EmployeeMonth(Money.of("3000.000"), true, 2);
+        assertThat(PayrollEngine.calculate(amira, december2026()).net()).hasToString("2161.884");
+        assertThat(PayrollEngine.calculate(headWithTwoChildren, december2026()).net())
+                .hasToString("2175.843");
+    }
+
+    @Test
+    void noRuleVersionFor2027() {
+        assertThat(ruleVersions.validOn(LocalDate.of(2027, 1, 1))).isEmpty();
+    }
+}
