@@ -1,11 +1,13 @@
 package com.paylens.payroll.run;
 
 import com.paylens.api.ApiException;
+import com.paylens.auth.AppUser;
 import com.paylens.auth.AppUserRepository;
 import com.paylens.money.Money;
 import com.paylens.payroll.engine.RuleVersion;
 import com.paylens.payroll.run.ReadinessCheck.Person;
 import com.paylens.payroll.run.ReadinessCheck.Status;
+import com.paylens.payroll.run.RunViews.Approval;
 import com.paylens.payroll.run.RunViews.RunRow;
 import com.paylens.payroll.run.RunViews.RunView;
 import com.paylens.payroll.run.RunViews.Totals;
@@ -63,8 +65,24 @@ public class RunService {
     @Transactional
     public RunView calculate(String period) {
         PayrollRun run = find(period);
+        if (run.getStatus() == RunStatus.APPROVED) {
+            throw new ApiException(HttpStatus.CONFLICT, "RUN_APPROVED");
+        }
         RuleVersion rules = ruleVersion(PayPeriod.parse(run.getPeriod()));
         calculation.calculate(run, rules, this.rules.idOf(rules.version()));
+        return view(run);
+    }
+
+    /** Locks a calculated run: its payslips become final and its month can no longer change. */
+    @Transactional
+    public RunView approve(String period, String username) {
+        PayrollRun run = find(period);
+        if (run.getStatus() != RunStatus.CALCULATED) {
+            throw new ApiException(
+                    HttpStatus.CONFLICT,
+                    run.getStatus() == RunStatus.APPROVED ? "RUN_APPROVED" : "RUN_NOT_CALCULATED");
+        }
+        run.approve(users.findByUsername(username).orElseThrow().getId(), Instant.now(clock));
         return view(run);
     }
 
@@ -84,7 +102,16 @@ public class RunService {
                 ready,
                 people.size(),
                 people,
-                totals(run));
+                totals(run),
+                approval(run));
+    }
+
+    private Approval approval(PayrollRun run) {
+        if (run.getApprovedBy() == null) {
+            return null;
+        }
+        AppUser by = users.findById(run.getApprovedBy()).orElseThrow();
+        return new Approval(by.getFullName(), by.getFullNameAr(), run.getApprovedAt());
     }
 
     private Totals totals(PayrollRun run) {

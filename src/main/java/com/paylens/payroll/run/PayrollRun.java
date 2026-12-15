@@ -48,6 +48,12 @@ public class PayrollRun {
         status = RunStatus.CALCULATED;
     }
 
+    void approve(Long userId, Instant at) {
+        status = RunStatus.APPROVED;
+        approvedBy = userId;
+        approvedAt = at;
+    }
+
     void backToDraft() {
         status = RunStatus.DRAFT;
     }
@@ -62,6 +68,10 @@ public class PayrollRun {
 
     public RunStatus getStatus() {
         return status;
+    }
+
+    public Long getApprovedBy() {
+        return approvedBy;
     }
 
     public Instant getApprovedAt() {
