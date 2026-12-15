@@ -1,0 +1,99 @@
+package com.paylens.employee;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import java.time.LocalDate;
+
+@Entity
+@Table(name = "employee")
+public class Employee {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private String number;
+
+    @Column(name = "first_name")
+    private String firstName;
+
+    @Column(name = "last_name")
+    private String lastName;
+
+    @Column(name = "hire_date")
+    private LocalDate hireDate;
+
+    @Column(name = "end_date")
+    private LocalDate endDate;
+
+    /** A head of household is married under Tunisian tax rules, so the UI only asks for that. */
+    @Column(name = "marital_status")
+    private String maritalStatus;
+
+    @Column(name = "head_of_household")
+    private boolean headOfHousehold;
+
+    private Integer children;
+
+    protected Employee() {}
+
+    Employee(String number, String fullName, LocalDate hireDate) {
+        this.number = number;
+        rename(fullName);
+        this.hireDate = hireDate;
+    }
+
+    void rename(String fullName) {
+        String[] parts = fullName.trim().split("\\s+", 2);
+        this.firstName = parts[0];
+        this.lastName = parts.length > 1 ? parts[1] : "";
+    }
+
+    void hiredOn(LocalDate hireDate) {
+        this.hireDate = hireDate;
+    }
+
+    void setFamily(FamilySituation situation, Integer children) {
+        this.maritalStatus =
+                situation == null
+                        ? null
+                        : situation == FamilySituation.SINGLE ? "SINGLE" : "MARRIED";
+        this.headOfHousehold = situation == FamilySituation.HEAD_OF_HOUSEHOLD;
+        this.children = children;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getNumber() {
+        return number;
+    }
+
+    public String fullName() {
+        return lastName.isEmpty() ? firstName : firstName + " " + lastName;
+    }
+
+    public LocalDate getHireDate() {
+        return hireDate;
+    }
+
+    public LocalDate getEndDate() {
+        return endDate;
+    }
+
+    public FamilySituation familySituation() {
+        if (maritalStatus == null) {
+            return null;
+        }
+        return headOfHousehold ? FamilySituation.HEAD_OF_HOUSEHOLD : FamilySituation.SINGLE;
+    }
+
+    public Integer getChildren() {
+        return children;
+    }
+}
