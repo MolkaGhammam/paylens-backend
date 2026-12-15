@@ -13,6 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest
 @Import(PostgresTestConfig.class)
@@ -30,29 +31,25 @@ class SchemaMigrationTest {
     }
 
     @Test
-    void seedsNovemberAndDecemberPeriods() {
-        List<String> periods =
-                jdbc.queryForList(
-                        "SELECT period_year || '-' || lpad(period_month::text, 2, '0') FROM pay_period ORDER BY 1",
-                        String.class);
-        assertThat(periods).containsExactly("2026-11", "2026-12");
+    void payrollRunReplacesThePhaseZeroPayPeriod() {
+        Integer tables =
+                jdbc.queryForObject(
+                        "SELECT count(*) FROM information_schema.tables WHERE table_name = 'pay_period'",
+                        Integer.class);
+        assertThat(tables).isZero();
     }
 
     @Test
     void storesMoneyWithThreeDecimals() {
-        jdbc.update("UPDATE pay_period SET total_net = 1234.5 WHERE period_month = 11");
-        BigDecimal net =
+        BigDecimal gross =
                 jdbc.queryForObject(
-                        "SELECT total_net FROM pay_period WHERE period_month = 11",
-                        BigDecimal.class);
-        jdbc.update("UPDATE pay_period SET total_net = NULL WHERE period_month = 11");
-        assertThat(net).isEqualByComparingTo("1234.500");
-        assertThat(net.scale()).isEqualTo(3);
+                        "SELECT monthly_gross FROM salary ORDER BY id LIMIT 1", BigDecimal.class);
+        assertThat(gross.scale()).isEqualTo(3);
         Integer scale =
                 jdbc.queryForObject(
                         """
                 SELECT numeric_scale FROM information_schema.columns
-                WHERE table_name = 'pay_period' AND column_name = 'total_net'""",
+                WHERE table_name = 'salary' AND column_name = 'monthly_gross'""",
                         Integer.class);
         assertThat(scale).isEqualTo(3);
     }
@@ -90,13 +87,18 @@ class SchemaMigrationTest {
     }
 
     @Test
-    void refusesDuplicatePeriodsForACompany() {
-        assertThatThrownBy(
-                        () ->
-                                jdbc.update(
-                                        """
-                INSERT INTO pay_period (company_id, period_year, period_month)
-                SELECT id, 2026, 12 FROM company"""))
+    @Transactional
+    void refusesTwoRunsForTheSamePeriod() {
+        jdbc.update(
+                """
+                INSERT INTO app_user (username, password_hash, full_name, full_name_ar, role)
+                VALUES ('test@example.com', 'x', 'Test', 'Test', 'PAYROLL')""");
+        String open =
+                """
+                INSERT INTO payroll_run (period, opened_by, opened_at)
+                SELECT '2026-12', id, now() FROM app_user WHERE username = 'test@example.com'""";
+        jdbc.update(open);
+        assertThatThrownBy(() -> jdbc.update(open))
                 .isInstanceOf(DataIntegrityViolationException.class);
     }
 }

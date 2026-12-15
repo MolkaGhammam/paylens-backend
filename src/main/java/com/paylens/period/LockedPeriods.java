@@ -22,10 +22,10 @@ public class LockedPeriods {
         return jdbc
                 .query(
                         """
-                        SELECT period_year, period_month FROM pay_period WHERE status = 'APPROVED'
-                        ORDER BY period_year DESC, period_month DESC LIMIT 1
+                        SELECT period FROM payroll_run WHERE status = 'APPROVED'
+                        ORDER BY period DESC LIMIT 1
                         """,
-                        (rs, i) -> new PayPeriod(rs.getInt(1), rs.getInt(2)))
+                        (rs, i) -> PayPeriod.parse(rs.getString(1)))
                 .stream()
                 .findFirst();
     }
