@@ -1,0 +1,34 @@
+# Applied Flyway migrations must never change: Flyway checks their checksums.
+exclude: ^src/main/resources/db/migration/
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: \.md$
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-yaml
+      - id: check-json
+      - id: check-merge-conflict
+      - id: check-added-large-files
+        args: [--maxkb=1024]
+  - repo: local
+    hooks:
+      # Uses the installed gitleaks binary, so no Go toolchain is needed.
+      - id: gitleaks
+        name: gitleaks (staged changes)
+        entry: gitleaks git --pre-commit --staged --redact --no-banner
+        language: system
+        pass_filenames: false
+      # The Maven wrapper is a shell script on Linux and macOS and a .cmd file on Windows.
+      - id: spotless
+        name: spotless check
+        entry: >-
+          python -c "import os, subprocess, sys;
+          wrapper = os.path.abspath('mvnw.cmd' if os.name == 'nt' else 'mvnw');
+          sys.exit(subprocess.call([wrapper, '-q', 'spotless:check'], shell=os.name == 'nt'))"
+        language: system
+        files: \.java$
+        pass_filenames: false

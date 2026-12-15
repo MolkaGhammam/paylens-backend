@@ -1,0 +1,40 @@
+# Secrets and machine-specific configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+secrets/
+application-local.*
+*.local
+
+# Local notes and tooling settings
+CLAUDE.md
+.claude/
+
+# Database dumps
+*.dump
+*.sql.gz
+*.bak
+dumps/
+
+# Logs
+*.log
+
+# Editors and operating system files
+.idea/
+.vscode/
+.vs/
+*.iml
+.project
+.classpath
+.settings/
+.DS_Store
+Thumbs.db
+
+# Build output
+target/
+build/
+out/

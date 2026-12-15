@@ -1,0 +1,38 @@
+# Paylens backend
+
+The API of Paylens, a payroll app for Tunisia that explains every line of a payslip in English, French and Arabic. The interface lives in [paylens-frontend](https://github.com/MolkaGhammam/paylens-frontend).
+
+Stack: Java 21, Spring Boot 3.5, PostgreSQL 16, Flyway, Spring Security with JWT, JUnit 5 and Testcontainers.
+
+## Run it
+
+You need Docker and JDK 21.
+
+```
+cp .env.example .env        # then edit the values; .env is never committed
+docker compose up -d
+SPRING_PROFILES_ACTIVE=dev ./mvnw spring-boot:run
+```
+
+The API listens on http://localhost:8080 (health: `/actuator/health`). In the `dev` profile four fictional people can sign in with the password `password`: amira@medina-co.tn (employee), karim@ (HR), leila@ (payroll), sami@ (admin).
+
+## Layout
+
+- `money/Money`: three decimals, the only class that rounds.
+- `period/PayPeriod`, `company/`.
+- `auth/`: login, JWT (8 hours), role rules; five failed attempts lock a username for 15 minutes.
+- `api/`: errors as problem details with a `code`.
+- Flyway migrations in `src/main/resources/db/migration/`.
+
+## Tests and checks
+
+- `./mvnw verify` runs the tests (needs Docker) and checks formatting; `./mvnw spotless:apply` formats the code.
+- `pre-commit install` once, then every commit runs a secret scan and the formatting check.
+- CI runs the same on every push.
+
+## Read more
+
+- [Architecture decisions](docs/adr/)
+- [Product plan](https://github.com/MolkaGhammam/paylens/blob/feature/us-01-sign-in/docs/PRODUCT_PLAN.md) and [Phase 1 plan](https://github.com/MolkaGhammam/paylens/blob/feature/us-01-sign-in/docs/PHASE_1_PLAN.md), in the original monorepo
+
+Paylens is a portfolio project. All people, companies and amounts are fictional.
