@@ -15,6 +15,7 @@ import com.paylens.payroll.run.RunViews.RunRow;
 import com.paylens.payroll.run.RunViews.RunView;
 import com.paylens.payroll.run.RunViews.Totals;
 import com.paylens.payslip.Comparisons;
+import com.paylens.payslip.Comparisons.RunChange;
 import com.paylens.payslip.PayslipRepository;
 import com.paylens.payslip.RunTotals;
 import com.paylens.period.PayPeriod;
@@ -122,6 +123,15 @@ public class RunService {
     @Transactional(readOnly = true)
     public List<Event> events(String period) {
         return history.of(find(period));
+    }
+
+    /** US-16: why the total moved since last month. Null when there is no month before. */
+    public RunChange changes(String period) {
+        PayrollRun run = find(period);
+        if (run.getStatus() == RunStatus.DRAFT) {
+            throw new ApiException(HttpStatus.CONFLICT, "RUN_NOT_CALCULATED");
+        }
+        return comparisons.ofRun(PayPeriod.parse(run.getPeriod())).orElse(null);
     }
 
     private PayrollRun find(String period) {
