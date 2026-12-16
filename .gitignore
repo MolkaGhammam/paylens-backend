@@ -38,3 +38,11 @@ Thumbs.db
 target/
 build/
 out/
+
+# More key and credential files
+*.pfx
+*.keystore
+id_rsa*
+id_ed25519*
+credentials*.json
+service-account*.json
