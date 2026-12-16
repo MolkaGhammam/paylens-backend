@@ -109,8 +109,16 @@ class RunApiTest {
     }
 
     @Test
-    void openingA2027RunIsRefused() throws Exception {
+    void january2027OpensWithRuleVersion2027() throws Exception {
         open("2027-01", leila)
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.ruleVersion").value("2027.1"))
+                .andExpect(jsonPath("$.total").value(7));
+    }
+
+    @Test
+    void openingA2028RunIsRefused() throws Exception {
+        open("2028-01", leila)
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.code").value("NO_RULE_VERSION"));
     }

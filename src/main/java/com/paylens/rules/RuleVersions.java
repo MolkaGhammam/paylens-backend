@@ -67,6 +67,9 @@ public class RuleVersions {
                 required(p, "CHILD_MAX").intValueExact(),
                 required(p, "CSS_RATE"),
                 required(p, "CSS_THRESHOLD"),
+                required(p, "HOURS_PER_MONTH"),
+                required(p, "OVERTIME_PREMIUM"),
+                required(p, "DAYS_PER_MONTH"),
                 brackets(header.id()));
     }
 

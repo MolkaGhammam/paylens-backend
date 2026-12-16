@@ -58,7 +58,7 @@ class SchemaMigrationTest {
     void has2026RuleVersionWithValidityDates() {
         Map<String, Object> row =
                 jdbc.queryForMap(
-                        "SELECT version, valid_from, valid_to FROM rule_version WHERE rule_set = 'TN_PAYROLL'");
+                        "SELECT version, valid_from, valid_to FROM rule_version WHERE rule_set = 'TN_PAYROLL' ORDER BY valid_from LIMIT 1");
         assertThat(row).containsEntry("version", "2026.1");
         assertThat(row.get("valid_from").toString()).isEqualTo("2026-01-01");
         assertThat(row.get("valid_to").toString()).isEqualTo("2026-12-31");
@@ -81,9 +81,9 @@ class SchemaMigrationTest {
                 jdbc.update(
                         """
                 INSERT INTO rule_version (rule_set, version, valid_from, valid_to, source)
-                VALUES ('TN_PAYROLL', '2027.1', '2027-01-01', NULL, 'test')""");
+                VALUES ('TN_PAYROLL', '2028.1', '2028-01-01', NULL, 'test')""");
         assertThat(inserted).isEqualTo(1);
-        jdbc.update("DELETE FROM rule_version WHERE version = '2027.1'");
+        jdbc.update("DELETE FROM rule_version WHERE version = '2028.1'");
     }
 
     @Test

@@ -18,6 +18,9 @@ public record RuleVersion(
         int childMax,
         BigDecimal cssRate,
         BigDecimal cssThreshold,
+        BigDecimal hoursPerMonth,
+        BigDecimal overtimePremium,
+        BigDecimal daysPerMonth,
         List<IrppBracket> brackets) {
 
     public RuleVersion {

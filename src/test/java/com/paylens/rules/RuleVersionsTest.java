@@ -55,7 +55,27 @@ class RuleVersionsTest {
     }
 
     @Test
-    void noRuleVersionFor2027() {
-        assertThat(ruleVersions.validOn(LocalDate.of(2027, 1, 1))).isEmpty();
+    void noRuleVersionFor2028() {
+        assertThat(ruleVersions.validOn(LocalDate.of(2028, 1, 1))).isEmpty();
+    }
+
+    @Test
+    void januaryUsesRuleVersion2027WithCssAtOnePercent() {
+        RuleVersion rules = ruleVersions.validOn(LocalDate.of(2027, 1, 1)).orElseThrow();
+        assertThat(rules.version()).isEqualTo("2027.1");
+        assertThat(rules.cssRate()).isEqualByComparingTo("0.01");
+        assertThat(rules.brackets()).isEqualTo(december2026().brackets());
+        assertThat(rules.hoursPerMonth()).isEqualByComparingTo("208");
+        assertThat(rules.overtimePremium()).isEqualByComparingTo("0.75");
+        assertThat(rules.daysPerMonth()).isEqualByComparingTo("26");
+        EmployeeMonth amira = new EmployeeMonth(Money.of("3000.000"), false, 0);
+        assertThat(PayrollEngine.calculate(amira, rules).net()).hasToString("2149.170");
+    }
+
+    @Test
+    void version2026KeepsItsValuesAndGetsTheNewParameters() {
+        RuleVersion rules = december2026();
+        assertThat(rules.cssRate()).isEqualByComparingTo("0.005");
+        assertThat(rules.hoursPerMonth()).isEqualByComparingTo("208");
     }
 }
