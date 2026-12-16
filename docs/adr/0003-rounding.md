@@ -1,6 +1,6 @@
 # ADR 0003: Rounding has one owner, and one rule
 
-Status: provisional. The rule below must be verified against CNSS and tax administration practice before Phase 1.
+Status: superseded by [ADR 0008](0008-rounding.md), which settles the open questions below.
 
 ## Context
 
