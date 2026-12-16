@@ -15,7 +15,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 
 /**
- * The seed must give the story totals once Sarra is single (CLAUDE decisions): November 11,315.153
+ * The seed must give the story totals once Sarra is single (Phase 1 decisions): November 11,315.153
  * and December 11,419.432.
  */
 @SpringBootTest
