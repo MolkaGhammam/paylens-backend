@@ -94,7 +94,7 @@ class RunApiTest {
 
     @Test
     void runIncludesEveryEmployeeActiveDuringThePeriod() throws Exception {
-        open("2026-10", leila)
+        open("2026-09", leila)
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("DRAFT"))
                 .andExpect(jsonPath("$.total").value(6))
@@ -124,14 +124,14 @@ class RunApiTest {
 
     @Test
     void unknownRunIsNotFound() throws Exception {
-        mvc.perform(get("/api/runs/2026-09").header("Authorization", leila))
+        mvc.perform(get("/api/runs/2026-08").header("Authorization", leila))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.code").value("RUN_NOT_FOUND"));
     }
 
     @Test
     void hrCannotOpenARun() throws Exception {
-        open("2026-10", SignIn.bearer(mvc, json, "karim@medina-co.tn"))
+        open("2026-09", SignIn.bearer(mvc, json, "karim@medina-co.tn"))
                 .andExpect(status().isForbidden());
     }
 }

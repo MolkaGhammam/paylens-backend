@@ -64,25 +64,36 @@ public class RunService {
     /** Pays everyone in the run; refused while someone is not ready. */
     @Transactional
     public RunView calculate(String period) {
+        return calculate(period, Instant.now(clock));
+    }
+
+    /** The demo story replays past months at their own dates; the API always uses now. */
+    @Transactional
+    RunView calculate(String period, Instant at) {
         PayrollRun run = find(period);
         if (run.getStatus() == RunStatus.APPROVED) {
             throw new ApiException(HttpStatus.CONFLICT, "RUN_APPROVED");
         }
         RuleVersion rules = ruleVersion(PayPeriod.parse(run.getPeriod()));
-        calculation.calculate(run, rules, this.rules.idOf(rules.version()));
+        calculation.calculate(run, rules, this.rules.idOf(rules.version()), at);
         return view(run);
     }
 
     /** Locks a calculated run: its payslips become final and its month can no longer change. */
     @Transactional
     public RunView approve(String period, String username) {
+        return approve(period, username, Instant.now(clock));
+    }
+
+    @Transactional
+    RunView approve(String period, String username, Instant at) {
         PayrollRun run = find(period);
         if (run.getStatus() != RunStatus.CALCULATED) {
             throw new ApiException(
                     HttpStatus.CONFLICT,
                     run.getStatus() == RunStatus.APPROVED ? "RUN_APPROVED" : "RUN_NOT_CALCULATED");
         }
-        run.approve(users.findByUsername(username).orElseThrow().getId(), Instant.now(clock));
+        run.approve(users.findByUsername(username).orElseThrow().getId(), at);
         return view(run);
     }
 
@@ -129,13 +140,18 @@ public class RunService {
     /** Opens the run for a month; the month must have a rule version and no run yet. */
     @Transactional
     public RunView open(String period, String username) {
+        return open(period, username, Instant.now(clock));
+    }
+
+    @Transactional
+    RunView open(String period, String username, Instant at) {
         PayPeriod p = parse(period);
         if (runs.existsByPeriod(p.toString())) {
             throw new ApiException(HttpStatus.CONFLICT, "RUN_ALREADY_EXISTS");
         }
         ruleVersion(p);
         Long userId = users.findByUsername(username).orElseThrow().getId();
-        runs.save(new PayrollRun(p.toString(), userId, Instant.now(clock)));
+        runs.save(new PayrollRun(p.toString(), userId, at));
         return get(p.toString());
     }
 

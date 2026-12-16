@@ -106,7 +106,8 @@ class CalculateApiTest {
                 SELECT l.amount FROM payslip_line l
                 JOIN payslip p ON p.id = l.payslip_id
                 JOIN employee e ON e.id = p.employee_id
-                WHERE e.number = '0017' AND l.code = ?
+                JOIN payroll_run r ON r.id = p.run_id
+                WHERE r.period = '2026-12' AND e.number = '0017' AND l.code = ?
                 """;
         assertThat(jdbc.queryForObject(youssef, String.class, "NET_PAY")).isEqualTo("2161.884");
         String inputs =
@@ -124,7 +125,14 @@ class CalculateApiTest {
                 .andExpect(jsonPath("$.totals.headcount").value(6))
                 .andExpect(jsonPath("$.totals.net").value("11419.432"));
         assertThat(payslipRows()).isEqualTo(6);
-        assertThat(jdbc.queryForObject("SELECT count(*) FROM payslip_line", Integer.class))
+        assertThat(
+                        jdbc.queryForObject(
+                                """
+                                SELECT count(*) FROM payslip_line l
+                                JOIN payslip p ON p.id = l.payslip_id
+                                JOIN payroll_run r ON r.id = p.run_id WHERE r.period = '2026-12'
+                                """,
+                                Integer.class))
                 .isEqualTo(6 * 7);
     }
 

@@ -14,7 +14,6 @@ import com.paylens.payslip.PayslipLine;
 import com.paylens.payslip.PayslipLineRepository;
 import com.paylens.payslip.PayslipRepository;
 import com.paylens.period.PayPeriod;
-import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -27,26 +26,20 @@ class RunCalculation {
     private final ReadinessCheck readiness;
     private final PayslipRepository payslips;
     private final PayslipLineRepository lines;
-    private final Clock clock;
 
     RunCalculation(
-            ReadinessCheck readiness,
-            PayslipRepository payslips,
-            PayslipLineRepository lines,
-            Clock clock) {
+            ReadinessCheck readiness, PayslipRepository payslips, PayslipLineRepository lines) {
         this.readiness = readiness;
         this.payslips = payslips;
         this.lines = lines;
-        this.clock = clock;
     }
 
-    void calculate(PayrollRun run, RuleVersion rules, long ruleVersionId) {
+    void calculate(PayrollRun run, RuleVersion rules, long ruleVersionId, Instant now) {
         List<Entry> entries = readiness.entries(PayPeriod.parse(run.getPeriod()));
         if (entries.isEmpty() || entries.stream().anyMatch(e -> e.status() != Status.READY)) {
             throw new ApiException(HttpStatus.CONFLICT, "RUN_NOT_READY");
         }
         payslips.deleteByRunId(run.getId());
-        Instant now = Instant.now(clock);
         for (Entry entry : entries) {
             var result = PayrollEngine.calculate(month(entry), rules);
             Payslip payslip =
