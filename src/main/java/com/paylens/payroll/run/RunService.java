@@ -7,6 +7,8 @@ import com.paylens.money.Money;
 import com.paylens.payroll.engine.RuleVersion;
 import com.paylens.payroll.run.ReadinessCheck.Person;
 import com.paylens.payroll.run.ReadinessCheck.Status;
+import com.paylens.payroll.run.RunEvent.Type;
+import com.paylens.payroll.run.RunHistory.Event;
 import com.paylens.payroll.run.RunViews.Approval;
 import com.paylens.payroll.run.RunViews.RunRow;
 import com.paylens.payroll.run.RunViews.RunView;
@@ -19,6 +21,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +33,7 @@ public class RunService {
     private final ReadinessCheck readiness;
     private final RunCalculation calculation;
     private final PayslipRepository payslips;
+    private final RunHistory history;
     private final RuleVersions rules;
     private final AppUserRepository users;
     private final Clock clock;
@@ -39,6 +43,7 @@ public class RunService {
             ReadinessCheck readiness,
             RunCalculation calculation,
             PayslipRepository payslips,
+            RunHistory history,
             RuleVersions rules,
             AppUserRepository users,
             Clock clock) {
@@ -46,6 +51,7 @@ public class RunService {
         this.readiness = readiness;
         this.calculation = calculation;
         this.payslips = payslips;
+        this.history = history;
         this.rules = rules;
         this.users = users;
         this.clock = clock;
@@ -63,19 +69,25 @@ public class RunService {
 
     /** Pays everyone in the run; refused while someone is not ready. */
     @Transactional
-    public RunView calculate(String period) {
-        return calculate(period, Instant.now(clock));
+    public RunView calculate(String period, String username) {
+        return calculate(period, username, Instant.now(clock));
     }
 
     /** The demo story replays past months at their own dates; the API always uses now. */
     @Transactional
-    RunView calculate(String period, Instant at) {
+    RunView calculate(String period, String username, Instant at) {
         PayrollRun run = find(period);
         if (run.getStatus() == RunStatus.APPROVED) {
             throw new ApiException(HttpStatus.CONFLICT, "RUN_APPROVED");
         }
         RuleVersion rules = ruleVersion(PayPeriod.parse(run.getPeriod()));
         calculation.calculate(run, rules, this.rules.idOf(rules.version()), at);
+        history.record(
+                run,
+                Type.CALCULATED,
+                username,
+                at,
+                Map.of("employees", payslips.countByRunId(run.getId())));
         return view(run);
     }
 
@@ -94,7 +106,14 @@ public class RunService {
                     run.getStatus() == RunStatus.APPROVED ? "RUN_APPROVED" : "RUN_NOT_CALCULATED");
         }
         run.approve(users.findByUsername(username).orElseThrow().getId(), at);
+        history.record(run, Type.APPROVED, username, at, null);
         return view(run);
+    }
+
+    /** Every step of the run, newest first. */
+    @Transactional(readOnly = true)
+    public List<Event> events(String period) {
+        return history.of(find(period));
     }
 
     private PayrollRun find(String period) {
@@ -151,7 +170,8 @@ public class RunService {
         }
         ruleVersion(p);
         Long userId = users.findByUsername(username).orElseThrow().getId();
-        runs.save(new PayrollRun(p.toString(), userId, at));
+        PayrollRun run = runs.save(new PayrollRun(p.toString(), userId, at));
+        history.record(run, Type.OPENED, username, at, null);
         return get(p.toString());
     }
 

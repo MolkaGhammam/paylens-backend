@@ -23,15 +23,10 @@ import org.springframework.stereotype.Component;
 class DemoRuns implements ApplicationRunner {
 
     private static final String LEILA = "leila@medina-co.tn";
+    private static final String KARIM = "karim@medina-co.tn";
     private static final String SARRA = "0031";
+    private static final String AMIRA = "0042";
     private static final ZoneId TUNIS = ZoneId.of("Africa/Tunis");
-
-    private record Month(String period, String opened, String calculated, String approved) {}
-
-    private static final Month[] PAST = {
-        new Month("2026-10", "2026-10-21T09:00", "2026-10-27T15:05", "2026-10-28T10:00"),
-        new Month("2026-11", "2026-11-24T09:10", "2026-11-26T11:30", "2026-11-27T10:20"),
-    };
 
     private final PayrollRunRepository runs;
     private final RunService service;
@@ -45,7 +40,7 @@ class DemoRuns implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (!runs.existsByPeriod(PAST[0].period())) {
+        if (!runs.existsByPeriod("2026-10")) {
             payPastMonths();
         }
         if (!runs.existsByPeriod("2026-12")) {
@@ -63,11 +58,20 @@ class DemoRuns implements ApplicationRunner {
         if (familyMissing) {
             setFamily(sarra, FamilySituation.SINGLE, 0);
         }
-        for (Month m : PAST) {
-            service.open(m.period(), LEILA, at(m.opened()));
-            service.calculate(m.period(), at(m.calculated()));
-            service.approve(m.period(), LEILA, at(m.approved()));
-        }
+
+        service.open("2026-10", LEILA, at("2026-10-21T09:00"));
+        service.calculate("2026-10", LEILA, at("2026-10-27T15:05"));
+        service.approve("2026-10", LEILA, at("2026-10-28T10:00"));
+
+        // November was first calculated with Amira's old salary; HR then recorded her raise,
+        // which sent the run back to draft until Leila calculated it again.
+        employees.changeSalary(AMIRA, "2800.000", KARIM, at("2026-11-24T09:00"));
+        service.open("2026-11", LEILA, at("2026-11-24T09:10"));
+        service.calculate("2026-11", LEILA, at("2026-11-25T16:02"));
+        employees.changeSalary(AMIRA, "3000.000", KARIM, at("2026-11-26T10:45"));
+        service.calculate("2026-11", LEILA, at("2026-11-26T11:30"));
+        service.approve("2026-11", LEILA, at("2026-11-27T10:20"));
+
         if (familyMissing) {
             setFamily(sarra, null, null);
         }
@@ -75,7 +79,9 @@ class DemoRuns implements ApplicationRunner {
 
     private void setFamily(EmployeeView e, FamilySituation situation, Integer children) {
         employees.update(
-                e.number(), new EmployeeChanges(e.fullName(), e.hireDate(), situation, children));
+                e.number(),
+                new EmployeeChanges(e.fullName(), e.hireDate(), situation, children),
+                KARIM);
     }
 
     private static Instant at(String tunisTime) {

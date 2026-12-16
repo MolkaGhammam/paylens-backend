@@ -22,6 +22,7 @@ The API listens on http://localhost:8080 (health: `/actuator/health`). In the `d
 - `period/PayPeriod`, `period/LockedPeriods` (nothing dated may change inside an approved month), `company/`.
 - `employee/`: employees and their salary history, addressed by employee number.
 - `payroll/run/`: payroll runs (one per month), the readiness check, the calculation and the approval. Any employee change sends a calculated run back to draft; an approved run is final. In the dev profile, startup replays the demo story through the real services: October and November 2026 approved at their story dates, December opened as a draft.
+- Run history: every open, calculation, back-to-draft and approval is stored in `run_event` with who and when, and read at `/api/runs/{period}/events`.
 - `payslip/`: payslips and their lines with the inputs each line came from, written when a run is calculated and never recalculated.
 - `auth/`: login, JWT (8 hours), role rules; five failed attempts lock a username for 15 minutes.
 - `payroll/engine/`: the pure payroll engine (no Spring, no database). `rules/` loads the rule version in force from the database.
