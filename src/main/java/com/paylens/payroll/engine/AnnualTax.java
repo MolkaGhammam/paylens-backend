@@ -15,10 +15,7 @@ record AnnualTax(
 
     record BracketTax(IrppBracket bracket, BigDecimal tax) {}
 
-    private static final BigDecimal MONTHS = BigDecimal.valueOf(12);
-
-    static AnnualTax of(BigDecimal monthlyAfterCnss, EmployeeMonth month, RuleVersion rules) {
-        BigDecimal afterCnss = monthlyAfterCnss.multiply(MONTHS);
+    static AnnualTax of(BigDecimal afterCnss, EmployeeMonth month, RuleVersion rules) {
         BigDecimal expenses =
                 afterCnss.multiply(rules.proExpensesRate()).min(rules.proExpensesCap());
         BigDecimal family = familyDeduction(month, rules);

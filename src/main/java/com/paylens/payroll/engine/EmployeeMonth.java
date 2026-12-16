@@ -3,12 +3,17 @@ package com.paylens.payroll.engine;
 import com.paylens.money.Money;
 import java.util.List;
 
-/** What the engine needs about one employee for one month: salary segments and family. */
+/** What the engine needs about one employee for one month: salary segments, family, inputs. */
 public record EmployeeMonth(
-        List<Segment> segments, int daysInMonth, boolean headOfHousehold, int children) {
+        List<Segment> segments,
+        int daysInMonth,
+        boolean headOfHousehold,
+        int children,
+        List<PayInput> inputs) {
 
     public EmployeeMonth {
         segments = List.copyOf(segments);
+        inputs = List.copyOf(inputs);
         if (segments.isEmpty()) {
             throw new IllegalArgumentException("At least one salary segment");
         }
@@ -18,6 +23,11 @@ public record EmployeeMonth(
         if (children < 0) {
             throw new IllegalArgumentException("Children cannot be negative");
         }
+    }
+
+    public EmployeeMonth(
+            List<Segment> segments, int daysInMonth, boolean headOfHousehold, int children) {
+        this(segments, daysInMonth, headOfHousehold, children, List.of());
     }
 
     /** A full month on one salary. */

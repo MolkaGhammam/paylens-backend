@@ -11,9 +11,12 @@ import static com.paylens.payroll.engine.LineCode.NET_PAY;
 import com.paylens.money.Money;
 import java.math.BigDecimal;
 import java.math.MathContext;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * Turns one employee's month and a rule version into payslip lines. Pure: no Spring, no database.
@@ -26,27 +29,31 @@ public final class PayrollEngine {
     private PayrollEngine() {}
 
     public static Payslip calculate(EmployeeMonth month, RuleVersion rules) {
-        Money gross = base(month);
+        Money base = base(month);
+        List<PayInput> inputs =
+                month.inputs().stream().sorted(Comparator.comparing(PayInput::item)).toList();
+        List<PayslipLine> items = inputs.stream().map(i -> ItemLines.of(i, month, rules)).toList();
+        Money oneOff = sum(items, PayItem::changesGross);
+        Money gross = base.plus(oneOff);
         Money cnss = gross.times(rules.cnssEmployeeRate());
-        AnnualTax tax = AnnualTax.of(gross.minus(cnss).amount(), month, rules);
-        Money irpp = perMonth(tax.irpp());
-        Money css = css(tax.taxable(), rules);
-        Money net = gross.minus(cnss).minus(irpp).minus(css);
+        Taxes taxes = Taxes.of(base, oneOff, month, rules);
+        Money net = gross.minus(cnss).minus(taxes.irpp()).minus(taxes.css());
+        net = net.plus(sum(items, item -> !item.changesGross()));
         Money cnssEmployer = gross.times(rules.cnssEmployerRate());
         Money employerCost = gross.plus(cnssEmployer);
-        List<PayslipLine> lines =
-                List.of(
-                        new PayslipLine(BASE_SALARY, gross, baseInputs(month)),
-                        new PayslipLine(
-                                CNSS_EMPLOYEE, cnss, rated(gross, rules.cnssEmployeeRate())),
-                        new PayslipLine(IRPP, irpp, tax.inputs()),
-                        new PayslipLine(CSS, css, cssInputs(tax.taxable(), rules)),
-                        new PayslipLine(NET_PAY, net, Map.of()),
-                        new PayslipLine(
-                                CNSS_EMPLOYER,
-                                cnssEmployer,
-                                rated(gross, rules.cnssEmployerRate())),
-                        new PayslipLine(EMPLOYER_COST, employerCost, Map.of()));
+
+        List<PayslipLine> lines = new ArrayList<>();
+        lines.add(new PayslipLine(BASE_SALARY, base, baseInputs(month)));
+        lines.addAll(section(items, LineCode.Section.EARNINGS));
+        lines.add(new PayslipLine(CNSS_EMPLOYEE, cnss, rated(gross, rules.cnssEmployeeRate())));
+        lines.add(new PayslipLine(IRPP, taxes.irpp(), taxes.irppInputs(inputs)));
+        lines.add(new PayslipLine(CSS, taxes.css(), taxes.cssInputs()));
+        lines.addAll(section(items, LineCode.Section.AFTER_TAX));
+        lines.add(new PayslipLine(NET_PAY, net, Map.of()));
+        lines.add(
+                new PayslipLine(
+                        CNSS_EMPLOYER, cnssEmployer, rated(gross, rules.cnssEmployerRate())));
+        lines.add(new PayslipLine(EMPLOYER_COST, employerCost, Map.of()));
         return new Payslip(rules.version(), gross, net, employerCost, lines);
     }
 
@@ -58,6 +65,17 @@ public final class PayrollEngine {
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
         return Money.of(
                 paid.divide(BigDecimal.valueOf(month.daysInMonth()), MathContext.DECIMAL128));
+    }
+
+    private static Money sum(List<PayslipLine> items, Predicate<PayItem> which) {
+        return items.stream()
+                .filter(l -> which.test(PayItem.valueOf(l.code().name())))
+                .map(PayslipLine::amount)
+                .reduce(Money.ZERO, Money::plus);
+    }
+
+    private static List<PayslipLine> section(List<PayslipLine> items, LineCode.Section section) {
+        return items.stream().filter(l -> l.code().section() == section).toList();
     }
 
     private static Map<String, Object> baseInputs(EmployeeMonth month) {
@@ -79,25 +97,11 @@ public final class PayrollEngine {
         return m;
     }
 
-    private static Money css(BigDecimal annualTaxable, RuleVersion rules) {
-        if (annualTaxable.compareTo(rules.cssThreshold()) <= 0) {
-            return Money.ZERO;
-        }
-        return perMonth(annualTaxable.multiply(rules.cssRate()));
-    }
-
-    private static Money perMonth(BigDecimal annual) {
+    static Money perMonth(BigDecimal annual) {
         return Money.of(annual.divide(MONTHS, MathContext.DECIMAL128));
     }
 
     private static Map<String, Object> rated(Money base, BigDecimal rate) {
         return Map.of("base", base.amount(), "rate", rate);
-    }
-
-    private static Map<String, Object> cssInputs(BigDecimal annualTaxable, RuleVersion rules) {
-        return Map.of(
-                "annualTaxable", annualTaxable,
-                "rate", rules.cssRate(),
-                "threshold", rules.cssThreshold());
     }
 }
