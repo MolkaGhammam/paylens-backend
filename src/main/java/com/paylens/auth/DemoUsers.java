@@ -31,6 +31,10 @@ class DemoUsers implements ApplicationRunner {
         add("karim", "Karim Haddad", "كريم حداد", Role.HR, hash);
         add("leila", "Leila Trabelsi", "ليلى الطرابلسي", Role.PAYROLL, hash);
         add("sami", "Sami Mansour", "سامي المنصور", Role.ADMIN, hash);
+        jdbc.update(
+                """
+                UPDATE app_user SET employee_id = (SELECT id FROM employee WHERE number = '0042')
+                WHERE username = 'amira@medina-co.tn' AND employee_id IS NULL""");
     }
 
     private void add(String name, String fullName, String fullNameAr, Role role, String hash) {

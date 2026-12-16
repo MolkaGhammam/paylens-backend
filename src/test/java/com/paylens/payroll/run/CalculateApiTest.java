@@ -98,7 +98,7 @@ class CalculateApiTest {
     }
 
     @Test
-    void storesEveryLineWithItsInputs() throws Exception {
+    void storesEveryLineWithItsExactInputs() throws Exception {
         fixSarra();
         calculate(leila).andExpect(status().isOk());
         String youssef =
@@ -114,6 +114,12 @@ class CalculateApiTest {
                 jdbc.queryForObject(
                         youssef.replace("l.amount", "l.inputs::text"), String.class, "IRPP");
         assertThat(inputs).contains("annualTaxable", "brackets").doesNotContain("E+");
+        String cnss =
+                jdbc.queryForObject(
+                        youssef.replace("l.amount", "l.inputs::text"),
+                        String.class,
+                        "CNSS_EMPLOYEE");
+        assertThat(cnss).contains("\"base\": \"3000.000\"");
     }
 
     @Test
