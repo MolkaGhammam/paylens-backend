@@ -11,6 +11,7 @@ import static com.paylens.payroll.engine.LineCode.NET_PAY;
 import com.paylens.money.Money;
 import java.math.BigDecimal;
 import java.math.MathContext;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -25,7 +26,7 @@ public final class PayrollEngine {
     private PayrollEngine() {}
 
     public static Payslip calculate(EmployeeMonth month, RuleVersion rules) {
-        Money gross = month.monthlyGross();
+        Money gross = base(month);
         Money cnss = gross.times(rules.cnssEmployeeRate());
         AnnualTax tax = AnnualTax.of(gross.minus(cnss).amount(), month, rules);
         Money irpp = perMonth(tax.irpp());
@@ -35,7 +36,7 @@ public final class PayrollEngine {
         Money employerCost = gross.plus(cnssEmployer);
         List<PayslipLine> lines =
                 List.of(
-                        new PayslipLine(BASE_SALARY, gross, Map.of()),
+                        new PayslipLine(BASE_SALARY, gross, baseInputs(month)),
                         new PayslipLine(
                                 CNSS_EMPLOYEE, cnss, rated(gross, rules.cnssEmployeeRate())),
                         new PayslipLine(IRPP, irpp, tax.inputs()),
@@ -47,6 +48,35 @@ public final class PayrollEngine {
                                 rated(gross, rules.cnssEmployerRate())),
                         new PayslipLine(EMPLOYER_COST, employerCost, Map.of()));
         return new Payslip(rules.version(), gross, net, employerCost, lines);
+    }
+
+    /** Each segment pays its salary for its days; the sum is rounded once. */
+    private static Money base(EmployeeMonth month) {
+        BigDecimal paid =
+                month.segments().stream()
+                        .map(s -> s.salary().amount().multiply(BigDecimal.valueOf(s.days())))
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return Money.of(
+                paid.divide(BigDecimal.valueOf(month.daysInMonth()), MathContext.DECIMAL128));
+    }
+
+    private static Map<String, Object> baseInputs(EmployeeMonth month) {
+        return Map.of(
+                "segments",
+                month.segments().stream().map(PayrollEngine::segmentInputs).toList(),
+                "daysInMonth",
+                month.daysInMonth());
+    }
+
+    private static Map<String, Object> segmentInputs(Segment s) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        if (s.from() != null) {
+            m.put("from", s.from().toString());
+            m.put("to", s.to().toString());
+        }
+        m.put("salary", s.salary().amount());
+        m.put("days", s.days());
+        return m;
     }
 
     private static Money css(BigDecimal annualTaxable, RuleVersion rules) {

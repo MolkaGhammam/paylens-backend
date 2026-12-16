@@ -7,6 +7,7 @@ import com.paylens.money.Money;
 import com.paylens.payroll.engine.EmployeeMonth;
 import com.paylens.payroll.engine.PayrollEngine;
 import com.paylens.payroll.engine.RuleVersion;
+import com.paylens.payroll.engine.Segment;
 import com.paylens.payroll.run.ReadinessCheck.Entry;
 import com.paylens.payroll.run.ReadinessCheck.Status;
 import com.paylens.payslip.Payslip;
@@ -44,7 +45,8 @@ class RunCalculation {
         }
         payslips.deleteByRunId(run.getId());
         for (Entry entry : entries) {
-            var result = PayrollEngine.calculate(month(entry), rules);
+            var result =
+                    PayrollEngine.calculate(month(entry, PayPeriod.parse(run.getPeriod())), rules);
             Payslip payslip =
                     payslips.save(
                             new Payslip(
@@ -92,10 +94,16 @@ class RunCalculation {
         run.backToDraft();
     }
 
-    private static EmployeeMonth month(Entry entry) {
+    private static EmployeeMonth month(Entry entry, PayPeriod period) {
         Employee e = entry.employee();
+        Segment whole =
+                Segment.of(
+                        period.firstDay(),
+                        period.lastDay(),
+                        Money.of(entry.salary().getMonthlyGross()));
         return new EmployeeMonth(
-                Money.of(entry.salary().getMonthlyGross()),
+                List.of(whole),
+                whole.days(),
                 e.familySituation() == FamilySituation.HEAD_OF_HOUSEHOLD,
                 e.getChildren());
     }
