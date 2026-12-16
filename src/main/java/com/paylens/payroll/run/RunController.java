@@ -1,5 +1,6 @@
 package com.paylens.payroll.run;
 
+import com.paylens.payroll.run.RunHistory.Event;
 import com.paylens.payroll.run.RunViews.OpenRun;
 import com.paylens.payroll.run.RunViews.RunRow;
 import com.paylens.payroll.run.RunViews.RunView;
@@ -37,8 +38,13 @@ class RunController {
     }
 
     @PostMapping("/{period}/calculate")
-    RunView calculate(@PathVariable String period) {
-        return service.calculate(period);
+    RunView calculate(@PathVariable String period, @AuthenticationPrincipal Jwt jwt) {
+        return service.calculate(period, jwt.getSubject());
+    }
+
+    @GetMapping("/{period}/events")
+    List<Event> events(@PathVariable String period) {
+        return service.events(period);
     }
 
     @PostMapping("/{period}/approve")

@@ -6,6 +6,8 @@ import com.paylens.employee.EmployeeForms.NewSalary;
 import jakarta.validation.Valid;
 import java.util.List;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,8 +35,8 @@ class EmployeeController {
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    EmployeeView create(@Valid @RequestBody NewEmployee form) {
-        return service.create(form);
+    EmployeeView create(@Valid @RequestBody NewEmployee form, @AuthenticationPrincipal Jwt jwt) {
+        return service.create(form, jwt.getSubject());
     }
 
     @GetMapping("/{number}")
@@ -43,12 +45,18 @@ class EmployeeController {
     }
 
     @PutMapping("/{number}")
-    EmployeeView update(@PathVariable String number, @Valid @RequestBody EmployeeChanges form) {
-        return service.update(number, form);
+    EmployeeView update(
+            @PathVariable String number,
+            @Valid @RequestBody EmployeeChanges form,
+            @AuthenticationPrincipal Jwt jwt) {
+        return service.update(number, form, jwt.getSubject());
     }
 
     @PostMapping("/{number}/salaries")
-    EmployeeView changeSalary(@PathVariable String number, @Valid @RequestBody NewSalary form) {
-        return service.changeSalary(number, form.monthlyGross());
+    EmployeeView changeSalary(
+            @PathVariable String number,
+            @Valid @RequestBody NewSalary form,
+            @AuthenticationPrincipal Jwt jwt) {
+        return service.changeSalary(number, form.monthlyGross(), jwt.getSubject());
     }
 }

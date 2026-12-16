@@ -65,7 +65,7 @@ class DemoRuns implements ApplicationRunner {
         }
         for (Month m : PAST) {
             service.open(m.period(), LEILA, at(m.opened()));
-            service.calculate(m.period(), at(m.calculated()));
+            service.calculate(m.period(), LEILA, at(m.calculated()));
             service.approve(m.period(), LEILA, at(m.approved()));
         }
         if (familyMissing) {
@@ -75,7 +75,9 @@ class DemoRuns implements ApplicationRunner {
 
     private void setFamily(EmployeeView e, FamilySituation situation, Integer children) {
         employees.update(
-                e.number(), new EmployeeChanges(e.fullName(), e.hireDate(), situation, children));
+                e.number(),
+                new EmployeeChanges(e.fullName(), e.hireDate(), situation, children),
+                LEILA);
     }
 
     private static Instant at(String tunisTime) {

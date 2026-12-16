@@ -3,8 +3,11 @@ package com.paylens.employee;
 import com.paylens.api.ApiException;
 import com.paylens.employee.EmployeeForms.EmployeeChanges;
 import com.paylens.employee.EmployeeForms.NewEmployee;
+import com.paylens.money.Money;
 import com.paylens.period.LockedPeriods;
 import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
@@ -24,16 +27,19 @@ public class EmployeeService {
     private final SalaryRepository salaries;
     private final LockedPeriods locked;
     private final ApplicationEventPublisher events;
+    private final Clock clock;
 
     EmployeeService(
             EmployeeRepository employees,
             SalaryRepository salaries,
             LockedPeriods locked,
-            ApplicationEventPublisher events) {
+            ApplicationEventPublisher events,
+            Clock clock) {
         this.employees = employees;
         this.salaries = salaries;
         this.locked = locked;
         this.events = events;
+        this.clock = clock;
     }
 
     @Transactional(readOnly = true)
@@ -52,7 +58,7 @@ public class EmployeeService {
     }
 
     @Transactional
-    public EmployeeView create(NewEmployee form) {
+    public EmployeeView create(NewEmployee form, String by) {
         BigDecimal gross = gross(form.monthlyGross());
         checkFamily(form.familySituation(), form.children());
         refuseIfLocked(form.hireDate());
@@ -63,11 +69,11 @@ public class EmployeeService {
         employee.setFamily(form.familySituation(), form.children());
         employees.save(employee);
         salaries.save(new Salary(employee.getId(), gross, form.hireDate()));
-        return changed(employee);
+        return changed(employee, by, Instant.now(clock), null, null);
     }
 
     @Transactional
-    public EmployeeView update(String number, EmployeeChanges form) {
+    public EmployeeView update(String number, EmployeeChanges form, String by) {
         Employee employee = find(number);
         checkFamily(form.familySituation(), form.children());
         if (!form.hireDate().equals(employee.getHireDate())) {
@@ -77,20 +83,32 @@ public class EmployeeService {
         employee.rename(form.fullName());
         employee.hiredOn(form.hireDate());
         employee.setFamily(form.familySituation(), form.children());
-        return changed(employee);
+        return changed(employee, by, Instant.now(clock), null, null);
     }
 
     /** A new gross takes effect on the first day no approved run covers, never before hire. */
     @Transactional
-    public EmployeeView changeSalary(String number, String monthlyGross) {
+    public EmployeeView changeSalary(String number, String monthlyGross, String by) {
+        return changeSalary(number, monthlyGross, by, Instant.now(clock));
+    }
+
+    /** The demo story replays a past raise at its own time; the API always uses now. */
+    @Transactional
+    public EmployeeView changeSalary(String number, String monthlyGross, String by, Instant at) {
         Employee employee = find(number);
         BigDecimal gross = gross(monthlyGross);
         LocalDate from = later(locked.firstOpenDay(), employee.getHireDate());
+        String before =
+                salaries.findByEmployeeIdOrderByValidFromDesc(employee.getId()).stream()
+                        .filter(s -> !s.getValidFrom().isAfter(from))
+                        .findFirst()
+                        .map(s -> Money.of(s.getMonthlyGross()).toString())
+                        .orElse(null);
         salaries.findByEmployeeIdAndValidFrom(employee.getId(), from)
                 .ifPresentOrElse(
                         s -> s.changeGross(gross),
                         () -> salaries.save(new Salary(employee.getId(), gross, from)));
-        return changed(employee);
+        return changed(employee, by, at, before, Money.of(gross).toString());
     }
 
     private Employee find(String number) {
@@ -99,8 +117,9 @@ public class EmployeeService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "EMPLOYEE_NOT_FOUND"));
     }
 
-    private EmployeeView changed(Employee employee) {
-        events.publishEvent(new EmployeeChanged(employee.getNumber()));
+    private EmployeeView changed(Employee employee, String by, Instant at, String from, String to) {
+        events.publishEvent(
+                new EmployeeChanged(employee.getNumber(), employee.fullName(), by, at, from, to));
         return view(employee);
     }
 

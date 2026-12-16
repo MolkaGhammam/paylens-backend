@@ -1,6 +1,9 @@
 package com.paylens.payroll.run;
 
 import com.paylens.employee.EmployeeChanged;
+import com.paylens.payroll.run.RunEvent.Type;
+import java.util.HashMap;
+import java.util.Map;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -12,14 +15,25 @@ class BackToDraft {
 
     private final PayrollRunRepository runs;
     private final RunCalculation calculation;
+    private final RunHistory history;
 
-    BackToDraft(PayrollRunRepository runs, RunCalculation calculation) {
+    BackToDraft(PayrollRunRepository runs, RunCalculation calculation, RunHistory history) {
         this.runs = runs;
         this.calculation = calculation;
+        this.history = history;
     }
 
     @EventListener
     void on(EmployeeChanged event) {
-        runs.findAllByStatus(RunStatus.CALCULATED).forEach(calculation::discard);
+        Map<String, Object> change = new HashMap<>();
+        change.put("employeeName", event.fullName());
+        if (event.to() != null) {
+            change.put("from", event.from());
+            change.put("to", event.to());
+        }
+        for (PayrollRun run : runs.findAllByStatus(RunStatus.CALCULATED)) {
+            calculation.discard(run);
+            history.record(run, Type.BACK_TO_DRAFT, event.by(), event.at(), change);
+        }
     }
 }
