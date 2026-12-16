@@ -14,8 +14,11 @@ import com.paylens.payslip.PayslipLine;
 import com.paylens.payslip.PayslipLineRepository;
 import com.paylens.payslip.PayslipRepository;
 import com.paylens.period.PayPeriod;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 
@@ -61,10 +64,27 @@ class RunCalculation {
                                 line.code().name(),
                                 line.code().section().name(),
                                 line.amount().amount(),
-                                line.inputs()));
+                                exact(line.inputs())));
             }
         }
         run.calculated();
+    }
+
+    /** Numbers are stored as decimal strings: a JSON number may be read back as a double. */
+    @SuppressWarnings("unchecked")
+    private static <T> T exact(T value) {
+        Object result =
+                switch (value) {
+                    case BigDecimal d -> d.toPlainString();
+                    case Map<?, ?> m -> {
+                        Map<String, Object> copy = new TreeMap<>();
+                        m.forEach((k, v) -> copy.put((String) k, exact(v)));
+                        yield copy;
+                    }
+                    case List<?> l -> l.stream().map(RunCalculation::exact).toList();
+                    default -> value;
+                };
+        return (T) result;
     }
 
     void discard(PayrollRun run) {

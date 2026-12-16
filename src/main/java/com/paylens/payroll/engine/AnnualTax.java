@@ -1,6 +1,7 @@
 package com.paylens.payroll.engine;
 
 import java.math.BigDecimal;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -47,6 +48,18 @@ record AnnualTax(
                 "familyDeduction", familyDeduction,
                 "annualTaxable", taxable,
                 "annualTax", irpp(),
-                "brackets", brackets);
+                "brackets", brackets.stream().map(AnnualTax::input).toList());
+    }
+
+    /** The top bracket has no upper bound, so its "to" is left out. */
+    private static Map<String, Object> input(BracketTax b) {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("from", b.bracket().lowerBound());
+        if (b.bracket().upperBound() != null) {
+            m.put("to", b.bracket().upperBound());
+        }
+        m.put("rate", b.bracket().rate());
+        m.put("tax", b.tax());
+        return m;
     }
 }
