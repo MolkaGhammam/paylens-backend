@@ -17,6 +17,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -33,6 +34,8 @@ class PayslipApiTest {
     @Autowired MockMvc mvc;
 
     @Autowired ObjectMapper json;
+
+    @Autowired JdbcTemplate jdbc;
 
     private String amira;
 
@@ -87,6 +90,7 @@ class PayslipApiTest {
                 .andExpect(jsonPath("$.gross").value("3000.000"))
                 .andExpect(jsonPath("$.taxes").value("547.716"))
                 .andExpect(jsonPath("$.ruleVersion").value("2026.1"))
+                .andExpect(jsonPath("$.ruleValidFrom").value("2026-01-01"))
                 .andExpect(jsonPath("$.calculatedAt").value("2026-11-26T10:30:00Z"))
                 .andExpect(jsonPath("$.lines.length()").value(7))
                 .andExpect(jsonPath("$.lines[0].code").value("BASE_SALARY"))
@@ -95,6 +99,25 @@ class PayslipApiTest {
                 .andExpect(jsonPath("$.lines[1].amount").value("290.400"))
                 .andExpect(jsonPath("$.lines[1].inputs.base").value("3000.000"))
                 .andExpect(jsonPath("$.lines[2].inputs.annualTaxable").isString());
+    }
+
+    @Test
+    void incomeTaxKeepsEveryStepOfItsCalculation() throws Exception {
+        read("/api/me/payslips/2026-11", amira)
+                .andExpect(jsonPath("$.lines[2].code").value("IRPP"))
+                .andExpect(jsonPath("$.lines[2].inputs.annualAfterCnss").value("32515.200"))
+                .andExpect(jsonPath("$.lines[2].inputs.professionalExpenses").value("2000.000000"))
+                .andExpect(jsonPath("$.lines[2].inputs.brackets.length()").value(5))
+                .andExpect(jsonPath("$.lines[2].inputs.brackets[4].from").value("30000.000"))
+                .andExpect(jsonPath("$.lines[3].inputs.threshold").isString());
+    }
+
+    @Test
+    void theExplanationIsReadFromStorageNotRecalculated() throws Exception {
+        jdbc.update("UPDATE rule_parameter SET value = 0.5 WHERE code = 'CNSS_EMPLOYEE_RATE'");
+        read("/api/me/payslips/2026-11", amira)
+                .andExpect(jsonPath("$.lines[1].amount").value("290.400"))
+                .andExpect(jsonPath("$.lines[1].inputs.rate").value("0.096800"));
     }
 
     @Test

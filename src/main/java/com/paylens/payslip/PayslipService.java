@@ -15,6 +15,7 @@ import com.paylens.period.PayPeriod;
 import java.math.BigDecimal;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -127,7 +128,8 @@ public class PayslipService {
         return jdbc
                 .query(
                         """
-                        SELECT p.id, p.gross, p.net, p.employer_cost, p.calculated_at, v.version, r.status
+                        SELECT p.id, p.gross, p.net, p.employer_cost, p.calculated_at, v.version,
+                               v.valid_from, r.status
                         FROM payslip p
                         JOIN payroll_run r ON r.id = p.run_id
                         JOIN rule_version v ON v.id = p.rule_version_id
@@ -151,6 +153,7 @@ public class PayslipService {
                 PayslipViews.taxes(lines),
                 PayPeriod.parse(period).lastDay(),
                 rs.getString("version"),
+                rs.getObject("valid_from", LocalDate.class),
                 rs.getObject("calculated_at", OffsetDateTime.class).toInstant(),
                 lines);
     }

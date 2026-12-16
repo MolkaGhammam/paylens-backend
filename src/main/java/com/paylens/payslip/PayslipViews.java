@@ -32,12 +32,13 @@ final class PayslipViews {
             String taxes,
             LocalDate paidOn,
             String ruleVersion,
+            LocalDate ruleValidFrom,
             Instant calculatedAt,
             List<Line> lines) {
 
         static Detail notReady(String period) {
             return new Detail(
-                    period, Status.NOT_READY, null, null, null, null, null, null, null, null);
+                    period, Status.NOT_READY, null, null, null, null, null, null, null, null, null);
         }
     }
 
