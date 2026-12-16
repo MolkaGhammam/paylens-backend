@@ -108,7 +108,7 @@ class PayslipApiTest {
     void incomeTaxKeepsEveryStepOfItsCalculation() throws Exception {
         read("/api/me/payslips/2026-11", amira)
                 .andExpect(jsonPath("$.lines[2].code").value("IRPP"))
-                .andExpect(jsonPath("$.lines[2].inputs.annualAfterCnss").value("32515.200"))
+                .andExpect(jsonPath("$.lines[2].inputs.annualAfterCnss").value("32515.200000000"))
                 .andExpect(jsonPath("$.lines[2].inputs.professionalExpenses").value("2000.000000"))
                 .andExpect(jsonPath("$.lines[2].inputs.brackets.length()").value(5))
                 .andExpect(jsonPath("$.lines[2].inputs.brackets[4].from").value("30000.000"))
