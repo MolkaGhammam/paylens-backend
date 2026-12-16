@@ -142,6 +142,9 @@ class JanuaryRunApiTest {
         assertThat(sum).isEqualByComparingTo("1340.766");
         api.get(leila, "/api/runs/2027-01")
                 .andExpect(jsonPath("$.comparison.lines.length()").value(6));
+        api.get(leila, "/api/employees/0042/payslips/2027-01")
+                .andExpect(jsonPath("$.comparison.code").value("NET_CHANGE"))
+                .andExpect(jsonPath("$.comparison.difference").value("285.342"));
     }
 
     @Test
