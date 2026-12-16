@@ -12,9 +12,12 @@ public record EmployeeView(
         LocalDate endDate,
         FamilySituation familySituation,
         Integer children,
-        SalaryView salary) {
+        SalaryView salary,
+        List<SalaryRow> salaries) {
 
     public record SalaryView(String gross, LocalDate since, String previousGross) {}
+
+    public record SalaryRow(String gross, LocalDate from) {}
 
     static EmployeeView of(Employee e, List<Salary> newestFirst) {
         return new EmployeeView(
@@ -24,7 +27,8 @@ public record EmployeeView(
                 e.getEndDate(),
                 e.familySituation(),
                 e.getChildren(),
-                salary(newestFirst));
+                salary(newestFirst),
+                newestFirst.stream().map(s -> new SalaryRow(amount(s), s.getValidFrom())).toList());
     }
 
     private static SalaryView salary(List<Salary> newestFirst) {

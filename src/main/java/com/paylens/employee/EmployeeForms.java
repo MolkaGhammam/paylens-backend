@@ -26,5 +26,9 @@ public final class EmployeeForms {
             FamilySituation familySituation,
             @Min(0) @Max(20) Integer children) {}
 
-    record NewSalary(@NotNull String monthlyGross) {}
+    /** validFrom may be any day; without it the salary starts on the first open day. */
+    record NewSalary(@NotNull String monthlyGross, LocalDate validFrom) {}
+
+    /** A null endDate means the employee is not leaving. */
+    record EndDate(LocalDate endDate) {}
 }

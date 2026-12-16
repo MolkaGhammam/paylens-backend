@@ -86,18 +86,27 @@ public class EmployeeService {
         return changed(employee, by, Instant.now(clock), null, null);
     }
 
-    /** A new gross takes effect on the first day no approved run covers, never before hire. */
+    /**
+     * A new gross from any day after hire, outside approved months. Without a day it starts on the
+     * first day no approved run covers.
+     */
     @Transactional
-    public EmployeeView changeSalary(String number, String monthlyGross, String by) {
-        return changeSalary(number, monthlyGross, by, Instant.now(clock));
+    public EmployeeView changeSalary(
+            String number, String monthlyGross, LocalDate validFrom, String by) {
+        return changeSalary(number, monthlyGross, validFrom, by, Instant.now(clock));
     }
 
     /** The demo story replays a past raise at its own time; the API always uses now. */
     @Transactional
     public EmployeeView changeSalary(String number, String monthlyGross, String by, Instant at) {
+        return changeSalary(number, monthlyGross, null, by, at);
+    }
+
+    private EmployeeView changeSalary(
+            String number, String monthlyGross, LocalDate validFrom, String by, Instant at) {
         Employee employee = find(number);
         BigDecimal gross = gross(monthlyGross);
-        LocalDate from = later(locked.firstOpenDay(), employee.getHireDate());
+        LocalDate from = startOf(employee, validFrom);
         String before =
                 salaries.findByEmployeeIdOrderByValidFromDesc(employee.getId()).stream()
                         .filter(s -> !s.getValidFrom().isAfter(from))
@@ -109,6 +118,35 @@ public class EmployeeService {
                         s -> s.changeGross(gross),
                         () -> salaries.save(new Salary(employee.getId(), gross, from)));
         return changed(employee, by, at, before, Money.of(gross).toString());
+    }
+
+    /** The last day paid; leaving inside an approved month, or before hire, is refused. */
+    @Transactional
+    public EmployeeView setEndDate(String number, LocalDate endDate, String by) {
+        Employee employee = find(number);
+        if (endDate != null && endDate.isBefore(employee.getHireDate())) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "END_DATE_BEFORE_HIRE");
+        }
+        for (LocalDate day : new LocalDate[] {endDate, employee.getEndDate()}) {
+            if (day != null && locked.isLocked(day)) {
+                throw new ApiException(HttpStatus.CONFLICT, "END_DATE_IN_LOCKED_PERIOD");
+            }
+        }
+        employee.leavesOn(endDate);
+        return changed(employee, by, Instant.now(clock), null, null);
+    }
+
+    private LocalDate startOf(Employee employee, LocalDate validFrom) {
+        if (validFrom == null) {
+            return later(locked.firstOpenDay(), employee.getHireDate());
+        }
+        if (validFrom.isBefore(employee.getHireDate())) {
+            throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "SALARY_BEFORE_HIRE");
+        }
+        if (locked.isLocked(validFrom)) {
+            throw new ApiException(HttpStatus.CONFLICT, "SALARY_IN_LOCKED_PERIOD");
+        }
+        return validFrom;
     }
 
     private Employee find(String number) {

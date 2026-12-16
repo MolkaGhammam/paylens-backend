@@ -54,6 +54,10 @@ public class Employee {
         this.lastName = parts.length > 1 ? parts[1] : "";
     }
 
+    void leavesOn(LocalDate endDate) {
+        this.endDate = endDate;
+    }
+
     void hiredOn(LocalDate hireDate) {
         this.hireDate = hireDate;
     }

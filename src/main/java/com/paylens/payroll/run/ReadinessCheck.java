@@ -5,14 +5,16 @@ import com.paylens.employee.EmployeeRepository;
 import com.paylens.employee.Salary;
 import com.paylens.employee.SalaryRepository;
 import com.paylens.money.Money;
+import com.paylens.payroll.engine.Segment;
 import com.paylens.period.PayPeriod;
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
-import java.util.Optional;
 import org.springframework.stereotype.Component;
 
 /**
  * Who a run pays and whether each person can be calculated: active in the period, with a salary on
- * its first day and a family situation.
+ * their first day employed in it and a family situation.
  */
 @Component
 class ReadinessCheck {
@@ -25,11 +27,14 @@ class ReadinessCheck {
 
     record Person(String number, String fullName, String gross, Status status) {}
 
-    /** salary is null when none is valid on the first day of the period. */
-    record Entry(Employee employee, Salary salary, Status status) {
+    /**
+     * segments split the days employed by salary; empty when no salary is valid on the first of
+     * them.
+     */
+    record Entry(Employee employee, List<Segment> segments, Status status) {
 
         Person person() {
-            String gross = salary == null ? null : Money.of(salary.getMonthlyGross()).toString();
+            String gross = segments.isEmpty() ? null : segments.getFirst().salary().toString();
             return new Person(employee.getNumber(), employee.fullName(), gross, status);
         }
     }
@@ -50,24 +55,63 @@ class ReadinessCheck {
         List<Salary> newestFirst = salaries.findAllByOrderByValidFromDesc();
         return employees.findAllByOrderByNumber().stream()
                 .filter(e -> e.isActiveIn(period))
-                .map(e -> entry(e, salaryOn(newestFirst, e, period)))
+                .map(e -> entry(e, segments(mine(newestFirst, e), e, period)))
                 .toList();
     }
 
-    private static Optional<Salary> salaryOn(List<Salary> newestFirst, Employee e, PayPeriod p) {
-        return newestFirst.stream()
+    private static List<Salary> mine(List<Salary> newestFirst, Employee e) {
+        return newestFirst.reversed().stream()
                 .filter(s -> s.getEmployeeId().equals(e.getId()))
-                .filter(s -> !s.getValidFrom().isAfter(p.firstDay()))
-                .findFirst();
+                .toList();
     }
 
-    private static Entry entry(Employee e, Optional<Salary> salary) {
+    /** One segment per salary in force during the days employed, oldest first. */
+    static List<Segment> segments(List<Salary> oldestFirst, Employee e, PayPeriod p) {
+        LocalDate start = later(e.getHireDate(), p.firstDay());
+        LocalDate end = e.getEndDate() == null ? p.lastDay() : earlier(e.getEndDate(), p.lastDay());
+        List<Segment> segments = new ArrayList<>();
+        Salary current = null;
+        LocalDate from = start;
+        for (Salary s : oldestFirst) {
+            LocalDate starts = s.getValidFrom();
+            if (starts.isAfter(end)) {
+                break;
+            }
+            if (starts.isAfter(start)) {
+                if (current == null) {
+                    return List.of();
+                }
+                segments.add(Segment.of(from, starts.minusDays(1), money(current)));
+                from = starts;
+            }
+            current = s;
+        }
+        if (current == null) {
+            return List.of();
+        }
+        segments.add(Segment.of(from, end, money(current)));
+        return segments;
+    }
+
+    private static Money money(Salary s) {
+        return Money.of(s.getMonthlyGross());
+    }
+
+    private static LocalDate later(LocalDate a, LocalDate b) {
+        return a.isAfter(b) ? a : b;
+    }
+
+    private static LocalDate earlier(LocalDate a, LocalDate b) {
+        return a.isBefore(b) ? a : b;
+    }
+
+    private static Entry entry(Employee e, List<Segment> segments) {
         Status status =
-                salary.isEmpty()
+                segments.isEmpty()
                         ? Status.SALARY_MISSING
                         : e.familySituation() == null
                                 ? Status.FAMILY_SITUATION_MISSING
                                 : Status.READY;
-        return new Entry(e, salary.orElse(null), status);
+        return new Entry(e, segments, status);
     }
 }
