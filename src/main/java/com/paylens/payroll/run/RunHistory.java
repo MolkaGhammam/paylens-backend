@@ -25,8 +25,11 @@ class RunHistory {
             Integer employees,
             Change change) {}
 
-    /** from and to are set only when a salary change sent the run back to draft. */
-    record Change(String employeeName, String from, String to) {}
+    /**
+     * from and to are set only when a salary change sent the run back to draft; item only when an
+     * input did.
+     */
+    record Change(String employeeName, String from, String to, String item) {}
 
     private final RunEventRepository events;
     private final AppUserRepository users;
@@ -83,6 +86,7 @@ class RunHistory {
         return new Change(
                 (String) detail.get("employeeName"),
                 (String) detail.get("from"),
-                (String) detail.get("to"));
+                (String) detail.get("to"),
+                (String) detail.get("item"));
     }
 }

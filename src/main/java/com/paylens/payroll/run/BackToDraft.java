@@ -1,6 +1,7 @@
 package com.paylens.payroll.run;
 
 import com.paylens.employee.EmployeeChanged;
+import com.paylens.inputs.InputsChanged;
 import com.paylens.payroll.run.RunEvent.Type;
 import java.util.HashMap;
 import java.util.Map;
@@ -8,7 +9,8 @@ import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
 /**
- * Results calculated before an employee change no longer hold: the run must be calculated again.
+ * Results calculated before an employee or input change no longer hold: the run must be calculated
+ * again.
  */
 @Component
 class BackToDraft {
@@ -35,5 +37,23 @@ class BackToDraft {
             calculation.discard(run);
             history.record(run, Type.BACK_TO_DRAFT, event.by(), event.at(), change);
         }
+    }
+
+    @EventListener
+    void on(InputsChanged event) {
+        runs.findByPeriod(event.period())
+                .filter(run -> run.getStatus() == RunStatus.CALCULATED)
+                .ifPresent(
+                        run -> {
+                            calculation.discard(run);
+                            history.record(
+                                    run,
+                                    Type.INPUTS_CHANGED,
+                                    event.by(),
+                                    event.at(),
+                                    Map.of(
+                                            "employeeName", event.employeeName(),
+                                            "item", event.item()));
+                        });
     }
 }
