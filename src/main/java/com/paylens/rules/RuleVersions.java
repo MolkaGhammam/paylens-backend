@@ -42,6 +42,28 @@ public class RuleVersions {
         return found.stream().findFirst().map(this::load);
     }
 
+    public List<RuleVersion> all() {
+        return headers("", RULE_SET).stream().map(this::load).toList();
+    }
+
+    public Optional<RuleVersion> byVersion(String version) {
+        return headers(" AND version = ?", RULE_SET, version).stream().findFirst().map(this::load);
+    }
+
+    private List<Header> headers(String filter, Object... args) {
+        return jdbc.query(
+                "SELECT id, version, valid_from, valid_to FROM rule_version WHERE rule_set = ?"
+                        + filter
+                        + " ORDER BY valid_from",
+                (rs, i) ->
+                        new Header(
+                                rs.getLong("id"),
+                                rs.getString("version"),
+                                rs.getObject("valid_from", LocalDate.class),
+                                rs.getObject("valid_to", LocalDate.class)),
+                args);
+    }
+
     public long idOf(String version) {
         return jdbc.queryForObject(
                 "SELECT id FROM rule_version WHERE rule_set = ? AND version = ?",

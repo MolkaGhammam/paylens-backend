@@ -35,6 +35,8 @@ final class PayslipViews {
             String ruleVersion,
             LocalDate ruleValidFrom,
             Instant calculatedAt,
+            Integer daysPaid,
+            Integer daysInPeriod,
             Change comparison,
             List<Line> lines) {
 
@@ -51,11 +53,29 @@ final class PayslipViews {
                     null,
                     null,
                     null,
+                    null,
+                    null,
                     null);
         }
     }
 
     record Line(String code, String section, String amount, Map<String, Object> inputs) {}
+
+    /** Days paid and days in the month, read from the stored base salary inputs. */
+    static int[] days(List<Line> lines) {
+        Map<String, Object> base =
+                lines.stream()
+                        .filter(l -> l.code().equals("BASE_SALARY"))
+                        .findFirst()
+                        .orElseThrow()
+                        .inputs();
+        int paid =
+                ((List<?>) base.get("segments"))
+                        .stream()
+                                .mapToInt(s -> ((Number) ((Map<?, ?>) s).get("days")).intValue())
+                                .sum();
+        return new int[] {paid, ((Number) base.get("daysInMonth")).intValue()};
+    }
 
     /**
      * The taxes withheld: income tax plus the solidarity contribution, as the payslip groups them.

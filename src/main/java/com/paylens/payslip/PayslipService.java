@@ -155,6 +155,7 @@ public class PayslipService {
 
     private Detail detail(ResultSet rs, Employee employee, String period) throws SQLException {
         List<Line> lines = lines(rs.getLong("id"));
+        int[] days = PayslipViews.days(lines);
         return new Detail(
                 period,
                 "APPROVED".equals(rs.getString("status")) ? Status.APPROVED : Status.NOT_READY,
@@ -166,6 +167,8 @@ public class PayslipService {
                 rs.getString("version"),
                 rs.getObject("valid_from", LocalDate.class),
                 rs.getObject("calculated_at", OffsetDateTime.class).toInstant(),
+                days[0],
+                days[1],
                 comparisons.ofEmployee(employee.getId(), PayPeriod.parse(period)).orElse(null),
                 lines);
     }
