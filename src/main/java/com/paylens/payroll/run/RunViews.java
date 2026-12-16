@@ -19,7 +19,11 @@ final class RunViews {
             int readyCount,
             int total,
             List<Person> employees,
-            Totals totals) {}
+            Totals totals,
+            Approval approval) {}
+
+    /** Null until the run is approved. */
+    record Approval(String fullName, String fullNameAr, Instant at) {}
 
     /** Null until the run is calculated. */
     record Totals(long headcount, String gross, String net, String employerCost) {}

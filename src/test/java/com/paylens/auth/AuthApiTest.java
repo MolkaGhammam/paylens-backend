@@ -114,7 +114,8 @@ class AuthApiTest {
         mvc.perform(
                         post("/api/runs/2026-12/approve")
                                 .header("Authorization", bearer("leila@medina-co.tn")))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("RUN_NOT_CALCULATED"));
     }
 
     @Test

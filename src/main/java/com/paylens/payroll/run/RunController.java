@@ -41,6 +41,11 @@ class RunController {
         return service.calculate(period);
     }
 
+    @PostMapping("/{period}/approve")
+    RunView approve(@PathVariable String period, @AuthenticationPrincipal Jwt jwt) {
+        return service.approve(period, jwt.getSubject());
+    }
+
     @GetMapping("/{period}")
     RunView get(@PathVariable String period) {
         return service.get(period);
