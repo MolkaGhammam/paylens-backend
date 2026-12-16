@@ -1,6 +1,7 @@
 package com.paylens.employee;
 
 import com.paylens.employee.EmployeeForms.EmployeeChanges;
+import com.paylens.employee.EmployeeForms.EndDate;
 import com.paylens.employee.EmployeeForms.NewEmployee;
 import com.paylens.employee.EmployeeForms.NewSalary;
 import jakarta.validation.Valid;
@@ -57,6 +58,15 @@ class EmployeeController {
             @PathVariable String number,
             @Valid @RequestBody NewSalary form,
             @AuthenticationPrincipal Jwt jwt) {
-        return service.changeSalary(number, form.monthlyGross(), jwt.getSubject());
+        return service.changeSalary(
+                number, form.monthlyGross(), form.validFrom(), jwt.getSubject());
+    }
+
+    @PutMapping("/{number}/end-date")
+    EmployeeView setEndDate(
+            @PathVariable String number,
+            @RequestBody EndDate form,
+            @AuthenticationPrincipal Jwt jwt) {
+        return service.setEndDate(number, form.endDate(), jwt.getSubject());
     }
 }

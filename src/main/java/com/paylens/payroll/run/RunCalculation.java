@@ -3,11 +3,9 @@ package com.paylens.payroll.run;
 import com.paylens.api.ApiException;
 import com.paylens.employee.Employee;
 import com.paylens.employee.FamilySituation;
-import com.paylens.money.Money;
 import com.paylens.payroll.engine.EmployeeMonth;
 import com.paylens.payroll.engine.PayrollEngine;
 import com.paylens.payroll.engine.RuleVersion;
-import com.paylens.payroll.engine.Segment;
 import com.paylens.payroll.run.ReadinessCheck.Entry;
 import com.paylens.payroll.run.ReadinessCheck.Status;
 import com.paylens.payslip.Payslip;
@@ -96,14 +94,9 @@ class RunCalculation {
 
     private static EmployeeMonth month(Entry entry, PayPeriod period) {
         Employee e = entry.employee();
-        Segment whole =
-                Segment.of(
-                        period.firstDay(),
-                        period.lastDay(),
-                        Money.of(entry.salary().getMonthlyGross()));
         return new EmployeeMonth(
-                List.of(whole),
-                whole.days(),
+                entry.segments(),
+                period.lastDay().getDayOfMonth(),
                 e.familySituation() == FamilySituation.HEAD_OF_HOUSEHOLD,
                 e.getChildren());
     }
