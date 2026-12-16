@@ -36,6 +36,13 @@ class PayrollEngineTest {
     }
 
     @Test
+    void cssAtOnePercentUnderRuleVersion2027() {
+        EmployeeMonth amira = new EmployeeMonth(Money.of("3000.000"), false, 0);
+        Payslip payslip = PayrollEngine.calculate(amira, Rules2026.version2027());
+        assertPayslip(payslip, "535.001", "25.429", "2149.170", "3512.100");
+    }
+
+    @Test
     void noCssUnderTheThreshold() {
         assertPayslip(pay("450.000", false, 0), "0.000", "0.000", "406.440", "526.815");
     }
