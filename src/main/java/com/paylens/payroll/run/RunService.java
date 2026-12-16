@@ -3,6 +3,7 @@ package com.paylens.payroll.run;
 import com.paylens.api.ApiException;
 import com.paylens.auth.AppUser;
 import com.paylens.auth.AppUserRepository;
+import com.paylens.inputs.PayInputs;
 import com.paylens.money.Money;
 import com.paylens.payroll.engine.RuleVersion;
 import com.paylens.payroll.run.ReadinessCheck.Person;
@@ -38,6 +39,7 @@ public class RunService {
     private final RuleVersions rules;
     private final AppUserRepository users;
     private final Comparisons comparisons;
+    private final PayInputs inputs;
     private final Clock clock;
 
     RunService(
@@ -49,6 +51,7 @@ public class RunService {
             RuleVersions rules,
             AppUserRepository users,
             Comparisons comparisons,
+            PayInputs inputs,
             Clock clock) {
         this.runs = runs;
         this.readiness = readiness;
@@ -58,6 +61,7 @@ public class RunService {
         this.rules = rules;
         this.users = users;
         this.comparisons = comparisons;
+        this.inputs = inputs;
         this.clock = clock;
     }
 
@@ -136,6 +140,7 @@ public class RunService {
                 ready,
                 people.size(),
                 people,
+                inputs.count(p),
                 totals(run),
                 run.getStatus() == RunStatus.DRAFT ? null : comparisons.ofRun(p).orElse(null),
                 approval(run));

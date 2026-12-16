@@ -20,6 +20,7 @@ final class RunViews {
             int readyCount,
             int total,
             List<Person> employees,
+            int inputCount,
             Totals totals,
             RunChange comparison,
             Approval approval) {}
