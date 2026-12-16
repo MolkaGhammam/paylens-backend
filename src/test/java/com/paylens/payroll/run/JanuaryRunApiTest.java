@@ -91,6 +91,20 @@ class JanuaryRunApiTest {
     }
 
     @Test
+    void thePayslipExplainsTheBonusTaxAndTheDaysPaid() throws Exception {
+        api.post(leila, "/api/runs/2027-01/calculate", null).andExpect(status().isOk());
+        api.get(leila, "/api/employees/0042/payslips/2027-01")
+                .andExpect(jsonPath("$.lines[3].code").value("IRPP"))
+                .andExpect(jsonPath("$.lines[3].amount").value("684.029"))
+                .andExpect(jsonPath("$.lines[3].inputs.regularTax").value("535.001"))
+                .andExpect(jsonPath("$.daysPaid").value(31))
+                .andExpect(jsonPath("$.daysInPeriod").value(31));
+        api.get(leila, "/api/employees/0023/payslips/2027-01")
+                .andExpect(jsonPath("$.daysPaid").value(15))
+                .andExpect(jsonPath("$.daysInPeriod").value(31));
+    }
+
+    @Test
     void aNegativeNetRefusesTheRunAndSavesNothing() throws Exception {
         api.post(leila, "/api/runs/2027-01/calculate", null).andExpect(status().isOk());
         input("0055", "SALARY_ADVANCE", "500");
