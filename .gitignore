@@ -10,10 +10,6 @@ secrets/
 application-local.*
 *.local
 
-# Local notes and tooling settings
-CLAUDE.md
-.claude/
-
 # Database dumps
 *.dump
 *.sql.gz
