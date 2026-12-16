@@ -13,6 +13,7 @@ import com.paylens.payroll.run.RunViews.Approval;
 import com.paylens.payroll.run.RunViews.RunRow;
 import com.paylens.payroll.run.RunViews.RunView;
 import com.paylens.payroll.run.RunViews.Totals;
+import com.paylens.payslip.Comparisons;
 import com.paylens.payslip.PayslipRepository;
 import com.paylens.payslip.RunTotals;
 import com.paylens.period.PayPeriod;
@@ -36,6 +37,7 @@ public class RunService {
     private final RunHistory history;
     private final RuleVersions rules;
     private final AppUserRepository users;
+    private final Comparisons comparisons;
     private final Clock clock;
 
     RunService(
@@ -46,6 +48,7 @@ public class RunService {
             RunHistory history,
             RuleVersions rules,
             AppUserRepository users,
+            Comparisons comparisons,
             Clock clock) {
         this.runs = runs;
         this.readiness = readiness;
@@ -54,6 +57,7 @@ public class RunService {
         this.history = history;
         this.rules = rules;
         this.users = users;
+        this.comparisons = comparisons;
         this.clock = clock;
     }
 
@@ -133,6 +137,7 @@ public class RunService {
                 people.size(),
                 people,
                 totals(run),
+                run.getStatus() == RunStatus.DRAFT ? null : comparisons.ofRun(p).orElse(null),
                 approval(run));
     }
 

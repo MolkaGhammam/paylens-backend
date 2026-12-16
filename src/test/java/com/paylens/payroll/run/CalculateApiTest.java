@@ -98,6 +98,18 @@ class CalculateApiTest {
     }
 
     @Test
+    void decemberIsComparedWithNovember() throws Exception {
+        fixSarra();
+        calculate(leila)
+                .andExpect(jsonPath("$.comparison.previousPeriod").value("2026-11"))
+                .andExpect(jsonPath("$.comparison.difference").value("104.279"))
+                .andExpect(jsonPath("$.comparison.changes.length()").value(1))
+                .andExpect(jsonPath("$.comparison.changes[0].employeeName").value("Sarra Mejri"))
+                .andExpect(jsonPath("$.comparison.changes[0].from").value("1700.000"))
+                .andExpect(jsonPath("$.comparison.changes[0].to").value("1850.000"));
+    }
+
+    @Test
     void storesEveryLineWithItsExactInputs() throws Exception {
         fixSarra();
         calculate(leila).andExpect(status().isOk());

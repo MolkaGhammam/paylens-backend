@@ -1,6 +1,7 @@
 package com.paylens.payslip;
 
 import com.paylens.money.Money;
+import com.paylens.payslip.Comparisons.Change;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -16,8 +17,8 @@ final class PayslipViews {
         NOT_READY
     }
 
-    /** netPay and paidOn are null until the month is approved. */
-    record Row(String period, Status status, String netPay, LocalDate paidOn) {}
+    /** netPay, paidOn and comparison are null until the month is approved. */
+    record Row(String period, Status status, String netPay, LocalDate paidOn, Change comparison) {}
 
     /**
      * An employee gets only period and status while the month is not approved; HR and payroll also
@@ -34,11 +35,23 @@ final class PayslipViews {
             String ruleVersion,
             LocalDate ruleValidFrom,
             Instant calculatedAt,
+            Change comparison,
             List<Line> lines) {
 
         static Detail notReady(String period) {
             return new Detail(
-                    period, Status.NOT_READY, null, null, null, null, null, null, null, null, null);
+                    period,
+                    Status.NOT_READY,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null);
         }
     }
 
