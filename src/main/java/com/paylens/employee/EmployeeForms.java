@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 
 /** Request bodies. The gross is a string so that no float ever touches money. */
-final class EmployeeForms {
+public final class EmployeeForms {
 
     private EmployeeForms() {}
 
@@ -20,7 +20,7 @@ final class EmployeeForms {
             @Min(0) @Max(20) Integer children,
             @NotNull String monthlyGross) {}
 
-    record EmployeeChanges(
+    public record EmployeeChanges(
             @NotBlank @Size(max = 200) String fullName,
             @NotNull LocalDate hireDate,
             FamilySituation familySituation,
