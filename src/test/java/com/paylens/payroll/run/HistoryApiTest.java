@@ -98,6 +98,24 @@ class HistoryApiTest {
     }
 
     @Test
+    void novemberTellsTheStoryOfAmirasRaise() throws Exception {
+        events("2026-11")
+                .andExpect(jsonPath("$.length()").value(5))
+                .andExpect(jsonPath("$[0].code").value("APPROVED"))
+                .andExpect(jsonPath("$[0].at").value("2026-11-27T09:20:00Z"))
+                .andExpect(jsonPath("$[1].code").value("CALCULATED_AGAIN"))
+                .andExpect(jsonPath("$[1].employees").value(6))
+                .andExpect(jsonPath("$[2].code").value("BACK_TO_DRAFT"))
+                .andExpect(jsonPath("$[2].fullName").value("Karim Haddad"))
+                .andExpect(jsonPath("$[2].change.employeeName").value("Amira Ben Salah"))
+                .andExpect(jsonPath("$[2].change.from").value("2800.000"))
+                .andExpect(jsonPath("$[2].change.to").value("3000.000"))
+                .andExpect(jsonPath("$[3].code").value("CALCULATED"))
+                .andExpect(jsonPath("$[3].at").value("2026-11-25T15:02:00Z"))
+                .andExpect(jsonPath("$[4].code").value("OPENED"));
+    }
+
+    @Test
     void unknownRunHasNoHistory() throws Exception {
         events("2026-08")
                 .andExpect(status().isNotFound())
