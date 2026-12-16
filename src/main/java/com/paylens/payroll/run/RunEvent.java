@@ -24,6 +24,7 @@ class RunEvent {
         OPENED,
         CALCULATED,
         BACK_TO_DRAFT,
+        INPUTS_CHANGED,
         APPROVED
     }
 
