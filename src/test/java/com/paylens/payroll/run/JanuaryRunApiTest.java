@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.paylens.support.Api;
 import com.paylens.support.PostgresTestConfig;
+import java.math.BigDecimal;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -102,6 +103,52 @@ class JanuaryRunApiTest {
         api.get(leila, "/api/employees/0023/payslips/2027-01")
                 .andExpect(jsonPath("$.daysPaid").value(15))
                 .andExpect(jsonPath("$.daysInPeriod").value(31));
+    }
+
+    @Test
+    void whatChangedListsSixPeopleBiggestFirstAndTheCssRate() throws Exception {
+        api.post(leila, "/api/runs/2026-12/calculate", null).andExpect(status().isOk());
+        api.post(leila, "/api/runs/2026-12/approve", null).andExpect(status().isOk());
+        api.post(leila, "/api/runs/2027-01/calculate", null).andExpect(status().isOk());
+        String body =
+                api.get(leila, "/api/runs/2027-01/changes")
+                        .andExpect(status().isOk())
+                        .andExpect(jsonPath("$.previousPeriod").value("2026-12"))
+                        .andExpect(jsonPath("$.difference").value("1340.766"))
+                        .andExpect(jsonPath("$.lines.length()").value(6))
+                        .andExpect(jsonPath("$.lines[0].employeeName").value("Mehdi Karoui"))
+                        .andExpect(jsonPath("$.lines[0].reason").value("JOINED"))
+                        .andExpect(jsonPath("$.lines[0].on").value("2027-01-01"))
+                        .andExpect(jsonPath("$.lines[1].reason").value("LEFT"))
+                        .andExpect(jsonPath("$.lines[1].on").value("2027-01-15"))
+                        .andExpect(jsonPath("$.lines[1].inputs[0].value").value("200.000"))
+                        .andExpect(jsonPath("$.lines[2].employeeName").value("Amira Ben Salah"))
+                        .andExpect(jsonPath("$.lines[2].reason").value("INPUT"))
+                        .andExpect(jsonPath("$.lines[2].inputs[0].itemCode").value("BONUS"))
+                        .andExpect(jsonPath("$.ruleChanges.length()").value(1))
+                        .andExpect(jsonPath("$.ruleChanges[0].code").value("CSS_RATE"))
+                        .andExpect(jsonPath("$.ruleChanges[0].from").value("0.005"))
+                        .andExpect(jsonPath("$.ruleChanges[0].to").value("0.01"))
+                        .andExpect(jsonPath("$.ruleChanges[0].version").value("2027.1"))
+                        .andReturn()
+                        .getResponse()
+                        .getContentAsString();
+        BigDecimal sum =
+                json.readTree(body)
+                        .get("lines")
+                        .valueStream()
+                        .map(l -> new BigDecimal(l.get("difference").asText()))
+                        .reduce(BigDecimal.ZERO, BigDecimal::add);
+        assertThat(sum).isEqualByComparingTo("1340.766");
+        api.get(leila, "/api/runs/2027-01")
+                .andExpect(jsonPath("$.comparison.lines.length()").value(6));
+    }
+
+    @Test
+    void changesWaitForTheCalculation() throws Exception {
+        api.get(leila, "/api/runs/2027-01/changes")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("RUN_NOT_CALCULATED"));
     }
 
     @Test

@@ -4,6 +4,7 @@ import com.paylens.payroll.run.RunHistory.Event;
 import com.paylens.payroll.run.RunViews.OpenRun;
 import com.paylens.payroll.run.RunViews.RunRow;
 import com.paylens.payroll.run.RunViews.RunView;
+import com.paylens.payslip.Comparisons.RunChange;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -45,6 +46,11 @@ class RunController {
     @GetMapping("/{period}/events")
     List<Event> events(@PathVariable String period) {
         return service.events(period);
+    }
+
+    @GetMapping("/{period}/changes")
+    RunChange changes(@PathVariable String period) {
+        return service.changes(period);
     }
 
     @PostMapping("/{period}/approve")
