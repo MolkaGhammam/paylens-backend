@@ -1,11 +1,10 @@
 # Paylens: the 3-minute demo
 
-The demo shows the December 2026 payroll of a fictional company, Medina Co., on real data. Four people take part:
+The demo shows the January 2027 payroll of a fictional company, Medina Co., on real data. January has a leaver, a joiner, five monthly inputs and a new rule version. Three people take part:
 
-- Leila, who runs payroll.
 - Karim, in HR.
+- Leila, who runs payroll.
 - Amira, an employee.
-- Sami, an admin. He is not needed here.
 
 Every amount below is calculated by the engine and read from PostgreSQL.
 
@@ -24,46 +23,48 @@ npm install
 npm run dev                                           # http://localhost:5173
 ```
 
-On a fresh database, the first start sets up the whole story through the real services. You end up with:
+On a fresh database, the first start replays the story through the real services. You end up with:
 
-- Six employees in the company.
-- October and November 2026 approved. November includes Karim raising Amira from 2,800.000 to 3,000.000, which sent the run back to draft.
-- December 2026 open as a draft.
+- Seven employees. Mehdi Karoui joins on 1 January 2027.
+- October, November and December 2026 approved. December's total net is 11,419.432.
+- January 2027 not opened yet.
 
-To start the demo again from the beginning, run `docker compose down -v` (this deletes the demo database), then `docker compose up -d` and restart the backend.
+To start again from the beginning, run `docker compose down -v` (this deletes the demo database), then `docker compose up -d` and restart the backend.
 
 On the Sign in screen, the buttons sign in as each person. The password is `password`, and the buttons exist only in the development build.
 
 ## The demo
 
-**1. Leila opens December (30 seconds).**
+**1. Karim records a leaver (20 seconds).**
 
-1. Sign in as **Leila**, then open **Payroll runs**, then **December 2026**.
-2. Step 1 says **5 of 6 ready**: Sarra Mejri has no family situation, so payroll cannot calculate her pay yet.
-3. Point out the runs list: October and November are approved, with their totals.
+1. Sign in as **Karim**, open **Employees**, then **Walid Chaabane**.
+2. Under **Leaving date**, enter **15 January 2027** and save.
 
-**2. Karim fixes Sarra's record (30 seconds).**
+**2. Karim enters January's inputs (40 seconds).**
 
-1. Sign out, sign in as **Karim**, then open **Employees**, then **Sarra Mejri**.
-2. Her raise from 1,700.000 to 1,850.000 on 1 December is already recorded. Edit her family situation and set it to **Single**.
+1. Open **Monthly inputs**. It opens on January 2027.
+2. Add: Amira Ben Salah a **bonus of 500.000**, Youssef Gharbi **10 overtime hours**, Sarra Mejri **2 days of unpaid absence**, Hichem Jaziri an **expense reimbursement of 120.000**, Walid Chaabane a **salary advance of 200.000**. The big number reads **5 inputs**.
 
-**3. Leila calculates and approves (1 minute).**
+**3. Leila opens and calculates January (1 minute).**
 
-1. Sign in as **Leila** and open December again.
-2. Click **Check again**: **6 of 6 ready**. Then **Next: calculate**, then **Calculate**.
-3. Step 2 shows total net **11,419.432 TND**, **+104.279 compared with November**, why (**Sarra Mejri's raise, 1,700.000 to 1,850.000**), and the employer cost **18,614.130**.
-4. Click **Next: approve**, then **Approve and lock**. The run is locked; "See history" lists who opened, calculated and approved it, and when.
+1. Sign in as **Leila**, open **Payroll runs**, click **Open January 2027**.
+2. Step 1 says **7 of 7 ready, 5 inputs**, rules **2027.1**. Walid shows "Leaves 15 Jan", Mehdi "Joined 1 Jan".
+3. **Next: calculate**, then **Calculate**. Total net **12,760.198 TND**, **+1,340.766 compared with December**.
+4. "What changed" lists, biggest first: Mehdi joined, Walid left on 15 January with his advance, Amira's bonus, Youssef's overtime, Sarra's absence, Hichem's reimbursement, then **CSS 0.5% → 1% (rules 2027.1)**. The lines add up to the difference.
+5. **Next: approve**, then **Approve and lock**.
 
 **4. Amira reads her payslip (1 minute).**
 
-1. Sign in as **Amira**. December is now in **My payslips**: 2,161.884, "same as November". November shows "+124.256 vs October".
-2. Open December. Switch to **FR** or **ع** (Arabic, right to left).
-3. Click step **3, taxes withheld**, then **Show the calculation**.
-4. You see rule version **2026.1** and its valid-from date, then every input stored at calculation time: yearly income after CNSS, professional expenses, taxable income, each tax bracket, the yearly tax. The formula is written in words. Nothing is recalculated: the page reads what the engine saved.
+1. Sign in as **Amira** and open **January 2027**: net **2,447.226**.
+2. On taxes withheld, open **Why?**: IRPP is **535.001 on her salary plus 149.028 on her bonus**, the bonus taxed once as a one-off. CSS shows rule **2027.1, 1%**.
+3. Switch to **FR** or **ع** (Arabic, right to left): the same explanation.
+
+Optional: as Leila, **Payroll rules** shows 2026.1 and 2027.1 side by side, with the CSS row marked.
 
 ## What to say while it runs
 
+- **A month is cut into segments.** Walid is paid 15 of 31 days; a raise can start on any day ([ADR 0010](adr/0010-proration-by-segments.md)).
+- **One-off pay is taxed once.** A bonus is not multiplied by 12 ([ADR 0009](adr/0009-pay-items-and-one-off-tax.md)).
+- **Rules are dated data.** January uses 2027.1; December stays on 2026.1 forever.
+- **Nothing is half-saved.** If one person's net would be negative, the whole calculation is refused and names them.
 - **Money is never a float.** Every line is rounded once, half up, to the millime ([ADR 0008](adr/0008-rounding.md)).
-- **Rates and brackets are data.** They live in an effective-dated rule version, not in code.
-- **An approved month is final.** A dated change that would land in it is refused.
-- **The interface explains every amount.** The same explanation exists in English, French and Arabic.

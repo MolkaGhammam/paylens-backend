@@ -52,7 +52,7 @@ public class Comparisons {
 
     public record Input(String itemCode, String value) {}
 
-    /** One person whose net moved; on is the join or leave date, from and to the gross. */
+    /** One person whose net moved; on is the join or leave date, from and to the monthly salary. */
     public record Line(
             String employeeName,
             Reason reason,
@@ -75,7 +75,7 @@ public class Comparisons {
 
     private record Stored(
             String name,
-            BigDecimal gross,
+            BigDecimal salary,
             BigDecimal net,
             LocalDate hired,
             LocalDate leaves,
@@ -101,14 +101,14 @@ public class Comparisons {
             return Optional.of(
                     new Change(Code.SAME_AS_PREVIOUS, previousPeriod, "0.000", null, null, null));
         }
-        if (current.gross().compareTo(previous.gross()) != 0) {
+        if (current.salary().compareTo(previous.salary()) != 0) {
             return Optional.of(
                     new Change(
                             Code.SALARY_CHANGE,
                             previousPeriod,
                             difference.toString(),
-                            Money.of(previous.gross()).toString(),
-                            Money.of(current.gross()).toString(),
+                            Money.of(previous.salary()).toString(),
+                            Money.of(current.salary()).toString(),
                             salarySince(employeeId, period)));
         }
         return Optional.of(
@@ -136,8 +136,8 @@ public class Comparisons {
         for (Long id : everyone) {
             Stored a = before.get(id);
             Stored b = now.get(id);
-            if (a == null || b == null || a.gross().compareTo(b.gross()) != 0) {
-                changes.add(new EmployeeChange((b == null ? a : b).name(), gross(a), gross(b)));
+            if (a == null || b == null || a.salary().compareTo(b.salary()) != 0) {
+                changes.add(new EmployeeChange((b == null ? a : b).name(), salary(a), salary(b)));
             }
             Money difference = net(b).minus(net(a));
             if (!difference.isZero()) {
@@ -175,8 +175,9 @@ public class Comparisons {
         if (!inputs.isEmpty()) {
             return new Line(name, Reason.INPUT, change, null, inputs, null, null);
         }
-        if (a.gross().compareTo(b.gross()) != 0) {
-            return new Line(name, Reason.SALARY_CHANGED, change, null, inputs, gross(a), gross(b));
+        if (a.salary().compareTo(b.salary()) != 0) {
+            return new Line(
+                    name, Reason.SALARY_CHANGED, change, null, inputs, salary(a), salary(b));
         }
         Reason reason = rulesChanged ? Reason.RULE_VERSION_CHANGED : Reason.OTHER;
         return new Line(name, reason, change, null, inputs, null, null);
@@ -241,8 +242,11 @@ public class Comparisons {
         Map<Long, Stored> found = new HashMap<>();
         jdbc.query(
                 """
-                SELECT p.employee_id, e.first_name || ' ' || e.last_name AS name, p.gross, p.net,
-                       e.hire_date, e.end_date, p.rule_version_id
+                SELECT p.employee_id, e.first_name || ' ' || e.last_name AS name, p.net,
+                       e.hire_date, e.end_date, p.rule_version_id,
+                       (SELECT s.monthly_gross FROM salary s
+                        WHERE s.employee_id = p.employee_id AND s.valid_from <= ?
+                        ORDER BY s.valid_from DESC LIMIT 1) AS salary
                 FROM payslip p
                 JOIN payroll_run r ON r.id = p.run_id
                 JOIN employee e ON e.id = p.employee_id
@@ -253,12 +257,13 @@ public class Comparisons {
                             rs.getLong("employee_id"),
                             new Stored(
                                     rs.getString("name"),
-                                    rs.getBigDecimal("gross"),
+                                    rs.getBigDecimal("salary"),
                                     rs.getBigDecimal("net"),
                                     rs.getObject("hire_date", LocalDate.class),
                                     rs.getObject("end_date", LocalDate.class),
                                     rs.getLong("rule_version_id")));
                 },
+                period.lastDay(),
                 period.toString(),
                 employeeId,
                 employeeId);
@@ -273,7 +278,7 @@ public class Comparisons {
                 """,
                 LocalDate.class,
                 employeeId,
-                period.firstDay());
+                period.lastDay());
     }
 
     private static Money total(Map<Long, Stored> payslips) {
@@ -282,7 +287,7 @@ public class Comparisons {
                 .reduce(Money.ZERO, Money::plus);
     }
 
-    private static String gross(Stored s) {
-        return s == null ? null : Money.of(s.gross()).toString();
+    private static String salary(Stored s) {
+        return s == null ? null : Money.of(s.salary()).toString();
     }
 }
