@@ -2,6 +2,8 @@
 
 The API of Paylens, a payroll app for Tunisia that explains every line of a payslip in English, French and Arabic. The interface lives in [paylens-frontend](https://github.com/MolkaGhammam/paylens-frontend).
 
+**Status: Phase 1 done (v0.1.0).** The December 2026 payroll runs on real data: sign-in, employees, the run (check, calculate, approve, history) and payslips with "Why?" and the comparison with last month. See the [3-minute demo](docs/DEMO.md) and the [Phase 1 report](docs/PHASE_1_REPORT.md).
+
 Stack: Java 21, Spring Boot 3.5, PostgreSQL 16, Flyway, Spring Security with JWT, JUnit 5 and Testcontainers.
 
 ## Run it
@@ -18,7 +20,7 @@ The API listens on http://localhost:8080 (health: `/actuator/health`). In the `d
 
 ## Layout
 
-- `money/Money`: three decimals, the only class that rounds.
+- `money/Money`: three decimals, the only class that rounds: each payslip line once, half up, to the millime ([ADR 0008](docs/adr/0008-rounding.md)).
 - `period/PayPeriod`, `period/LockedPeriods` (nothing dated may change inside an approved month), `company/`.
 - `employee/`: employees and their salary history, addressed by employee number.
 - `payroll/run/`: payroll runs (one per month), the readiness check, the calculation and the approval. Any employee change sends a calculated run back to draft; an approved run is final. In the dev profile, startup replays the demo story through the real services: October and November 2026 approved at their story dates, December opened as a draft.
@@ -37,6 +39,7 @@ The API listens on http://localhost:8080 (health: `/actuator/health`). In the `d
 
 ## Read more
 
+- [Demo script](docs/DEMO.md) and [Phase 1 report](docs/PHASE_1_REPORT.md)
 - [Architecture decisions](docs/adr/)
 - [Product plan](https://github.com/MolkaGhammam/paylens/blob/feature/us-01-sign-in/docs/PRODUCT_PLAN.md) and [Phase 1 plan](https://github.com/MolkaGhammam/paylens/blob/feature/us-01-sign-in/docs/PHASE_1_PLAN.md), in the original monorepo
 
