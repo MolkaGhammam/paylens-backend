@@ -78,6 +78,9 @@ class PayslipApiTest {
                 .andExpect(jsonPath("$[1].period").value("2026-11"))
                 .andExpect(jsonPath("$[1].netPay").value("2161.884"))
                 .andExpect(jsonPath("$[1].paidOn").value("2026-11-30"))
+                .andExpect(jsonPath("$[1].comparison.code").value("SALARY_CHANGE"))
+                .andExpect(jsonPath("$[1].comparison.difference").value("124.256"))
+                .andExpect(jsonPath("$[2].comparison").doesNotExist())
                 .andExpect(jsonPath("$[2].netPay").value("2037.628"));
     }
 
@@ -129,6 +132,27 @@ class PayslipApiTest {
                 .andExpect(jsonPath("$.netPay").doesNotExist())
                 .andExpect(jsonPath("$.lines").doesNotExist());
         read("/api/me/payslips", amira).andExpect(jsonPath("$[0].netPay").doesNotExist());
+    }
+
+    @Test
+    void novemberIsComparedWithOctoberAndSaysWhy() throws Exception {
+        read("/api/me/payslips/2026-11", amira)
+                .andExpect(jsonPath("$.comparison.code").value("SALARY_CHANGE"))
+                .andExpect(jsonPath("$.comparison.previousPeriod").value("2026-10"))
+                .andExpect(jsonPath("$.comparison.difference").value("124.256"))
+                .andExpect(jsonPath("$.comparison.salaryFrom").value("2800.000"))
+                .andExpect(jsonPath("$.comparison.salaryTo").value("3000.000"))
+                .andExpect(jsonPath("$.comparison.since").value("2026-11-01"));
+        read("/api/me/payslips/2026-10", amira).andExpect(jsonPath("$.comparison").doesNotExist());
+    }
+
+    @Test
+    void theSamePayAsLastMonthSaysSo() throws Exception {
+        calculateDecember();
+        String leila = SignIn.bearer(mvc, json, "leila@medina-co.tn");
+        read("/api/employees/0042/payslips/2026-12", leila)
+                .andExpect(jsonPath("$.comparison.code").value("SAME_AS_PREVIOUS"))
+                .andExpect(jsonPath("$.comparison.difference").value("0.000"));
     }
 
     @Test

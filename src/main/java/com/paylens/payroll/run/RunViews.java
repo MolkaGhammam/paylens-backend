@@ -1,6 +1,7 @@
 package com.paylens.payroll.run;
 
 import com.paylens.payroll.run.ReadinessCheck.Person;
+import com.paylens.payslip.Comparisons.RunChange;
 import java.time.Instant;
 import java.util.List;
 
@@ -20,6 +21,7 @@ final class RunViews {
             int total,
             List<Person> employees,
             Totals totals,
+            RunChange comparison,
             Approval approval) {}
 
     /** Null until the run is approved. */

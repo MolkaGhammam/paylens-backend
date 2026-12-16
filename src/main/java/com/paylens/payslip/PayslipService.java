@@ -39,11 +39,17 @@ public class PayslipService {
     private final JdbcTemplate jdbc;
     private final EmployeeRepository employees;
     private final ObjectMapper json;
+    private final Comparisons comparisons;
 
-    PayslipService(JdbcTemplate jdbc, EmployeeRepository employees, ObjectMapper json) {
+    PayslipService(
+            JdbcTemplate jdbc,
+            EmployeeRepository employees,
+            ObjectMapper json,
+            Comparisons comparisons) {
         this.jdbc = jdbc;
         this.employees = employees;
         this.json = json;
+        this.comparisons = comparisons;
     }
 
     /** Newest month first: approved months with the net pay, open months as not ready. */
@@ -69,10 +75,15 @@ public class PayslipService {
                                             period,
                                             Status.APPROVED,
                                             Money.of(net).toString(),
-                                            PayPeriod.parse(period).lastDay()));
+                                            PayPeriod.parse(period).lastDay(),
+                                            comparisons
+                                                    .ofEmployee(
+                                                            me.get().getId(),
+                                                            PayPeriod.parse(period))
+                                                    .orElse(null)));
                         }
                     } else if (me.get().isActiveIn(PayPeriod.parse(period))) {
-                        rows.add(new Row(period, Status.NOT_READY, null, null));
+                        rows.add(new Row(period, Status.NOT_READY, null, null, null));
                     }
                 },
                 me.get().getId());
@@ -135,14 +146,14 @@ public class PayslipService {
                         JOIN rule_version v ON v.id = p.rule_version_id
                         WHERE r.period = ? AND p.employee_id = ?
                         """,
-                        (rs, i) -> detail(rs, period),
+                        (rs, i) -> detail(rs, employee, period),
                         period,
                         employee.getId())
                 .stream()
                 .findFirst();
     }
 
-    private Detail detail(ResultSet rs, String period) throws SQLException {
+    private Detail detail(ResultSet rs, Employee employee, String period) throws SQLException {
         List<Line> lines = lines(rs.getLong("id"));
         return new Detail(
                 period,
@@ -155,6 +166,7 @@ public class PayslipService {
                 rs.getString("version"),
                 rs.getObject("valid_from", LocalDate.class),
                 rs.getObject("calculated_at", OffsetDateTime.class).toInstant(),
+                comparisons.ofEmployee(employee.getId(), PayPeriod.parse(period)).orElse(null),
                 lines);
     }
 
