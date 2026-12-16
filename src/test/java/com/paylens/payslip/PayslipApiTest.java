@@ -85,6 +85,7 @@ class PayslipApiTest {
                 .andExpect(jsonPath("$.status").value("APPROVED"))
                 .andExpect(jsonPath("$.netPay").value("2161.884"))
                 .andExpect(jsonPath("$.gross").value("3000.000"))
+                .andExpect(jsonPath("$.taxes").value("547.716"))
                 .andExpect(jsonPath("$.ruleVersion").value("2026.1"))
                 .andExpect(jsonPath("$.calculatedAt").value("2026-11-26T10:30:00Z"))
                 .andExpect(jsonPath("$.lines.length()").value(7))

@@ -141,16 +141,18 @@ public class PayslipService {
     }
 
     private Detail detail(ResultSet rs, String period) throws SQLException {
+        List<Line> lines = lines(rs.getLong("id"));
         return new Detail(
                 period,
                 "APPROVED".equals(rs.getString("status")) ? Status.APPROVED : Status.NOT_READY,
                 money(rs, "net"),
                 money(rs, "gross"),
                 money(rs, "employer_cost"),
+                PayslipViews.taxes(lines),
                 PayPeriod.parse(period).lastDay(),
                 rs.getString("version"),
                 rs.getObject("calculated_at", OffsetDateTime.class).toInstant(),
-                lines(rs.getLong("id")));
+                lines);
     }
 
     private List<Line> lines(long payslipId) {

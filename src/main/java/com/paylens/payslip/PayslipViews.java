@@ -1,5 +1,6 @@
 package com.paylens.payslip;
 
+import com.paylens.money.Money;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
@@ -28,15 +29,28 @@ final class PayslipViews {
             String netPay,
             String gross,
             String employerCost,
+            String taxes,
             LocalDate paidOn,
             String ruleVersion,
             Instant calculatedAt,
             List<Line> lines) {
 
         static Detail notReady(String period) {
-            return new Detail(period, Status.NOT_READY, null, null, null, null, null, null, null);
+            return new Detail(
+                    period, Status.NOT_READY, null, null, null, null, null, null, null, null);
         }
     }
 
     record Line(String code, String section, String amount, Map<String, Object> inputs) {}
+
+    /**
+     * The taxes withheld: income tax plus the solidarity contribution, as the payslip groups them.
+     */
+    static String taxes(List<Line> lines) {
+        return lines.stream()
+                .filter(l -> l.code().equals("IRPP") || l.code().equals("CSS"))
+                .map(l -> Money.of(l.amount()))
+                .reduce(Money.ZERO, Money::plus)
+                .toString();
+    }
 }
