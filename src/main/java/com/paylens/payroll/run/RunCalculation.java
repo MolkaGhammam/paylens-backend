@@ -15,6 +15,7 @@ import com.paylens.payslip.PayslipRepository;
 import com.paylens.period.PayPeriod;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -36,38 +37,67 @@ class RunCalculation {
         this.lines = lines;
     }
 
+    /**
+     * Calculates everyone first and saves only if every net is zero or more: a negative net refuses
+     * the whole run and names who, and nothing changes.
+     */
     void calculate(PayrollRun run, RuleVersion rules, long ruleVersionId, Instant now) {
-        List<Entry> entries = readiness.entries(PayPeriod.parse(run.getPeriod()));
+        PayPeriod period = PayPeriod.parse(run.getPeriod());
+        List<Entry> entries = readiness.entries(period);
         if (entries.isEmpty() || entries.stream().anyMatch(e -> e.status() != Status.READY)) {
             throw new ApiException(HttpStatus.CONFLICT, "RUN_NOT_READY");
         }
+        Map<Entry, com.paylens.payroll.engine.Payslip> results = new LinkedHashMap<>();
+        entries.forEach(e -> results.put(e, PayrollEngine.calculate(month(e, period), rules)));
+        refuseNegativeNets(results);
         payslips.deleteByRunId(run.getId());
-        for (Entry entry : entries) {
-            var result =
-                    PayrollEngine.calculate(month(entry, PayPeriod.parse(run.getPeriod())), rules);
-            Payslip payslip =
-                    payslips.save(
-                            new Payslip(
-                                    run.getId(),
-                                    entry.employee().getId(),
-                                    ruleVersionId,
-                                    result.gross().amount(),
-                                    result.net().amount(),
-                                    result.employerCost().amount(),
-                                    now));
-            int position = 0;
-            for (var line : result.lines()) {
-                lines.save(
-                        new PayslipLine(
-                                payslip.getId(),
-                                position++,
-                                line.code().name(),
-                                line.code().section().name(),
-                                line.amount().amount(),
-                                exact(line.inputs())));
-            }
-        }
+        results.forEach((entry, result) -> save(run, entry, result, ruleVersionId, now));
         run.calculated();
+    }
+
+    private static void refuseNegativeNets(Map<Entry, com.paylens.payroll.engine.Payslip> results) {
+        List<Map<String, String>> negative =
+                results.entrySet().stream()
+                        .filter(r -> r.getValue().net().isNegative())
+                        .map(
+                                r ->
+                                        Map.of(
+                                                "number", r.getKey().employee().getNumber(),
+                                                "fullName", r.getKey().employee().fullName()))
+                        .toList();
+        if (!negative.isEmpty()) {
+            throw new ApiException(
+                    HttpStatus.UNPROCESSABLE_ENTITY, "NEGATIVE_NET", Map.of("employees", negative));
+        }
+    }
+
+    private void save(
+            PayrollRun run,
+            Entry entry,
+            com.paylens.payroll.engine.Payslip result,
+            long ruleVersionId,
+            Instant now) {
+        Payslip payslip =
+                payslips.save(
+                        new Payslip(
+                                run.getId(),
+                                entry.employee().getId(),
+                                ruleVersionId,
+                                result.gross().amount(),
+                                result.net().amount(),
+                                result.employerCost().amount(),
+                                now));
+        int position = 0;
+        for (var line : result.lines()) {
+            lines.save(
+                    new PayslipLine(
+                            payslip.getId(),
+                            position++,
+                            line.code().name(),
+                            line.code().section().name(),
+                            line.amount().amount(),
+                            exact(line.inputs())));
+        }
     }
 
     /** Numbers are stored as decimal strings: a JSON number may be read back as a double. */
@@ -98,6 +128,7 @@ class RunCalculation {
                 entry.segments(),
                 period.lastDay().getDayOfMonth(),
                 e.familySituation() == FamilySituation.HEAD_OF_HOUSEHOLD,
-                e.getChildren());
+                e.getChildren(),
+                entry.inputs());
     }
 }

@@ -1,0 +1,4 @@
+# Tests replay the story only through November: December stays open, as the Phase 1 tests expect.
+paylens:
+  demo:
+    approved-until: 2026-11

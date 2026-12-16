@@ -4,12 +4,15 @@ import com.paylens.employee.Employee;
 import com.paylens.employee.EmployeeRepository;
 import com.paylens.employee.Salary;
 import com.paylens.employee.SalaryRepository;
+import com.paylens.inputs.PayInputs;
 import com.paylens.money.Money;
+import com.paylens.payroll.engine.PayInput;
 import com.paylens.payroll.engine.Segment;
 import com.paylens.period.PayPeriod;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.springframework.stereotype.Component;
 
 /**
@@ -25,37 +28,61 @@ class ReadinessCheck {
         FAMILY_SITUATION_MISSING
     }
 
-    record Person(String number, String fullName, String gross, Status status) {}
+    /** inputs are the item codes HR entered; joinedOn and leavesOn only when inside the period. */
+    record Person(
+            String number,
+            String fullName,
+            String gross,
+            Status status,
+            List<String> inputs,
+            LocalDate joinedOn,
+            LocalDate leavesOn) {}
 
     /**
      * segments split the days employed by salary; empty when no salary is valid on the first of
      * them.
      */
-    record Entry(Employee employee, List<Segment> segments, Status status) {
+    record Entry(Employee employee, List<Segment> segments, Status status, List<PayInput> inputs) {
 
-        Person person() {
+        Person person(PayPeriod p) {
             String gross = segments.isEmpty() ? null : segments.getFirst().salary().toString();
-            return new Person(employee.getNumber(), employee.fullName(), gross, status);
+            LocalDate end = employee.getEndDate();
+            return new Person(
+                    employee.getNumber(),
+                    employee.fullName(),
+                    gross,
+                    status,
+                    inputs.stream().map(i -> i.item().name()).sorted().toList(),
+                    p.contains(employee.getHireDate()) ? employee.getHireDate() : null,
+                    end != null && p.contains(end) ? end : null);
         }
     }
 
     private final EmployeeRepository employees;
     private final SalaryRepository salaries;
+    private final PayInputs inputs;
 
-    ReadinessCheck(EmployeeRepository employees, SalaryRepository salaries) {
+    ReadinessCheck(EmployeeRepository employees, SalaryRepository salaries, PayInputs inputs) {
         this.employees = employees;
         this.salaries = salaries;
+        this.inputs = inputs;
     }
 
     List<Person> check(PayPeriod period) {
-        return entries(period).stream().map(Entry::person).toList();
+        return entries(period).stream().map(e -> e.person(period)).toList();
     }
 
     List<Entry> entries(PayPeriod period) {
         List<Salary> newestFirst = salaries.findAllByOrderByValidFromDesc();
+        Map<Long, List<PayInput>> entered = inputs.forEngine(period);
         return employees.findAllByOrderByNumber().stream()
                 .filter(e -> e.isActiveIn(period))
-                .map(e -> entry(e, segments(mine(newestFirst, e), e, period)))
+                .map(
+                        e ->
+                                entry(
+                                        e,
+                                        segments(mine(newestFirst, e), e, period),
+                                        entered.getOrDefault(e.getId(), List.of())))
                 .toList();
     }
 
@@ -105,13 +132,13 @@ class ReadinessCheck {
         return a.isBefore(b) ? a : b;
     }
 
-    private static Entry entry(Employee e, List<Segment> segments) {
+    private static Entry entry(Employee e, List<Segment> segments, List<PayInput> inputs) {
         Status status =
                 segments.isEmpty()
                         ? Status.SALARY_MISSING
                         : e.familySituation() == null
                                 ? Status.FAMILY_SITUATION_MISSING
                                 : Status.READY;
-        return new Entry(e, segments, status);
+        return new Entry(e, segments, status, inputs);
     }
 }
