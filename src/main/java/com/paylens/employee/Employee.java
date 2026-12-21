@@ -8,6 +8,8 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.LocalDate;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 @Entity
 @Table(name = "employee")
@@ -40,6 +42,14 @@ public class Employee {
 
     private Integer children;
 
+    @Column(name = "job_title")
+    private String jobTitle;
+
+    /** Twenty digits with a valid key, or null until HR enters it. */
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(length = 20)
+    private String rib;
+
     protected Employee() {}
 
     Employee(String number, String fullName, LocalDate hireDate) {
@@ -69,6 +79,14 @@ public class Employee {
                         : situation == FamilySituation.SINGLE ? "SINGLE" : "MARRIED";
         this.headOfHousehold = situation == FamilySituation.HEAD_OF_HOUSEHOLD;
         this.children = children;
+    }
+
+    void setJobTitle(String jobTitle) {
+        this.jobTitle = jobTitle == null || jobTitle.isBlank() ? null : jobTitle.trim();
+    }
+
+    void setRib(String rib) {
+        this.rib = rib;
     }
 
     public Long getId() {
@@ -105,5 +123,13 @@ public class Employee {
 
     public Integer getChildren() {
         return children;
+    }
+
+    public String getJobTitle() {
+        return jobTitle;
+    }
+
+    public String getRib() {
+        return rib;
     }
 }

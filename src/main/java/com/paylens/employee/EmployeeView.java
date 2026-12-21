@@ -4,7 +4,10 @@ import com.paylens.money.Money;
 import java.time.LocalDate;
 import java.util.List;
 
-/** An employee as HR sees it. Salaries come newest first; amounts are 3-decimal strings. */
+/**
+ * An employee as HR sees it, full RIB included. Salaries come newest first; amounts are 3-decimal
+ * strings.
+ */
 public record EmployeeView(
         String number,
         String fullName,
@@ -12,6 +15,8 @@ public record EmployeeView(
         LocalDate endDate,
         FamilySituation familySituation,
         Integer children,
+        String jobTitle,
+        String rib,
         SalaryView salary,
         List<SalaryRow> salaries) {
 
@@ -27,6 +32,8 @@ public record EmployeeView(
                 e.getEndDate(),
                 e.familySituation(),
                 e.getChildren(),
+                e.getJobTitle(),
+                e.getRib(),
                 salary(newestFirst),
                 newestFirst.stream().map(s -> new SalaryRow(amount(s), s.getValidFrom())).toList());
     }
