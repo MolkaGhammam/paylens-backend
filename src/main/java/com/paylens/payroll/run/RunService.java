@@ -210,7 +210,8 @@ public class RunService {
                 run.getStatus(),
                 run.getApprovedAt(),
                 totals == null ? null : totals.net(),
-                toFix);
+                toFix,
+                run.getPaidOn());
     }
 
     private RuleVersion ruleVersion(PayPeriod period) {

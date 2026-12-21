@@ -1,0 +1,4 @@
+# The demo story happens in early 2027: in dev, payments and corrections take this day as today.
+paylens:
+  demo:
+    today: 2027-02-05

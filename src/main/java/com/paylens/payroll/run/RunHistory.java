@@ -4,17 +4,19 @@ import com.paylens.auth.AppUser;
 import com.paylens.auth.AppUserRepository;
 import com.paylens.payroll.run.RunEvent.Type;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
 
 /** Writes and reads a run's history. */
 @Component
-class RunHistory {
+public class RunHistory {
 
     /** code adds CALCULATED_AGAIN for every calculation after the first. */
     record Event(
@@ -23,7 +25,11 @@ class RunHistory {
             String fullNameAr,
             Instant at,
             Integer employees,
-            Change change) {}
+            Change change,
+            Payment payment) {}
+
+    /** A bank file's count and total, or the date a run was paid. */
+    record Payment(Integer transfers, String total, LocalDate paidOn) {}
 
     /**
      * from and to are set only when a salary change sent the run back to draft; item only when an
@@ -37,6 +43,28 @@ class RunHistory {
     RunHistory(RunEventRepository events, AppUserRepository users) {
         this.events = events;
         this.users = users;
+    }
+
+    public void fileWritten(
+            PayrollRun run, String username, Instant at, int transfers, String total) {
+        record(
+                run,
+                Type.PAYMENT_FILE_CREATED,
+                username,
+                at,
+                Map.of("transfers", transfers, "total", total));
+    }
+
+    public void paid(PayrollRun run, String username, Instant at) {
+        record(run, Type.PAID, username, at, Map.of("paidOn", run.getPaidOn().toString()));
+    }
+
+    /** The newest bank file of a run: when it was written. */
+    public Optional<Instant> lastFile(PayrollRun run) {
+        return events.findByRunIdOrderByIdAsc(run.getId()).stream()
+                .filter(e -> e.getType() == Type.PAYMENT_FILE_CREATED)
+                .map(RunEvent::getAt)
+                .reduce((first, second) -> second);
     }
 
     void record(
@@ -69,7 +97,8 @@ class RunHistory {
                             by.getFullNameAr(),
                             e.getAt(),
                             employees(e.getDetail()),
-                            change(e.getDetail())));
+                            change(e.getDetail()),
+                            payment(e.getDetail())));
         }
         Collections.reverse(result);
         return result;
@@ -77,6 +106,17 @@ class RunHistory {
 
     private static Integer employees(Map<String, Object> detail) {
         return detail != null && detail.get("employees") instanceof Number n ? n.intValue() : null;
+    }
+
+    private static Payment payment(Map<String, Object> detail) {
+        if (detail == null || !(detail.containsKey("total") || detail.containsKey("paidOn"))) {
+            return null;
+        }
+        Object paidOn = detail.get("paidOn");
+        return new Payment(
+                detail.get("transfers") instanceof Number n ? n.intValue() : null,
+                (String) detail.get("total"),
+                paidOn == null ? null : LocalDate.parse((String) paidOn));
     }
 
     private static Change change(Map<String, Object> detail) {
