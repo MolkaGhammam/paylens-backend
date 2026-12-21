@@ -17,8 +17,17 @@ final class PayslipViews {
         NOT_READY
     }
 
-    /** netPay, paidOn and comparison are null until the month is approved. */
-    record Row(String period, Status status, String netPay, LocalDate paidOn, Change comparison) {}
+    /**
+     * netPay, paidOn, comparison and paid are null until the month is approved. paidOn is the day
+     * the bank paid once paid is true, else the month's pay day.
+     */
+    record Row(
+            String period,
+            Status status,
+            String netPay,
+            LocalDate paidOn,
+            Change comparison,
+            Boolean paid) {}
 
     /**
      * An employee gets only period and status while the month is not approved; HR and payroll also
@@ -38,12 +47,14 @@ final class PayslipViews {
             Integer daysPaid,
             Integer daysInPeriod,
             Change comparison,
-            List<Line> lines) {
+            List<Line> lines,
+            Boolean paid) {
 
         static Detail notReady(String period) {
             return new Detail(
                     period,
                     Status.NOT_READY,
+                    null,
                     null,
                     null,
                     null,

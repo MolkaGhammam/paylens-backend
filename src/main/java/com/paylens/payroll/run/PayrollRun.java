@@ -77,6 +77,14 @@ public class PayrollRun {
         approvedAt = at;
     }
 
+    /** Paid is final: nothing about the run changes after this. */
+    public void pay(Long userId, LocalDate on, Instant at) {
+        status = RunStatus.PAID;
+        paidBy = userId;
+        paidOn = on;
+        paidAt = at;
+    }
+
     void backToDraft() {
         status = RunStatus.DRAFT;
     }

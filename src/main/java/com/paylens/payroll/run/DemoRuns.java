@@ -4,7 +4,9 @@ import com.paylens.employee.EmployeeForms.EmployeeChanges;
 import com.paylens.employee.EmployeeService;
 import com.paylens.employee.EmployeeView;
 import com.paylens.employee.FamilySituation;
+import com.paylens.inputs.PayInputs;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.ZoneId;
@@ -19,7 +21,9 @@ import org.springframework.stereotype.Component;
  * The demo story, through the real services and at the story's own dates: October and November 2026
  * calculated and approved by Leila, December opened. With {@code paylens.demo.approved-until} at
  * 2026-12, HR fixes Sarra's family and December is calculated and approved too, so the demo starts
- * on January 2027. Tests keep December open (2026-11). Dev profile only.
+ * on January 2027. At 2027-01, January is calculated and approved with its five inputs and leaver,
+ * so the Phase 3 demo starts with January to pay. Tests keep December open (2026-11). Dev profile
+ * only.
  */
 @Component
 @Profile("dev")
@@ -35,16 +39,19 @@ class DemoRuns implements ApplicationRunner {
     private final PayrollRunRepository runs;
     private final RunService service;
     private final EmployeeService employees;
+    private final PayInputs inputs;
     private final YearMonth approvedUntil;
 
     DemoRuns(
             PayrollRunRepository runs,
             RunService service,
             EmployeeService employees,
+            PayInputs inputs,
             @Value("${paylens.demo.approved-until:2026-12}") String approvedUntil) {
         this.runs = runs;
         this.service = service;
         this.employees = employees;
+        this.inputs = inputs;
         this.approvedUntil = YearMonth.parse(approvedUntil);
     }
 
@@ -60,6 +67,26 @@ class DemoRuns implements ApplicationRunner {
         if (decemberOpen && !approvedUntil.isBefore(YearMonth.of(2026, 12))) {
             payDecember();
         }
+        if (!runs.existsRegular("2027-01") && !approvedUntil.isBefore(YearMonth.of(2027, 1))) {
+            payJanuary();
+        }
+    }
+
+    /**
+     * Leila opens January, Walid leaves mid-month, Karim enters the five inputs, Leila calculates
+     * and approves.
+     */
+    private void payJanuary() {
+        service.open("2027-01", LEILA, at("2027-01-21T09:00"));
+        employees.setEndDate("0023", LocalDate.of(2027, 1, 15), KARIM);
+        Instant entered = at("2027-01-26T14:00");
+        inputs.put("2027-01", "0008", "EXPENSE_REIMBURSEMENT", "120", KARIM, entered);
+        inputs.put("2027-01", "0017", "OVERTIME", "10", KARIM, entered);
+        inputs.put("2027-01", "0023", "SALARY_ADVANCE", "200", KARIM, entered);
+        inputs.put("2027-01", "0031", "UNPAID_ABSENCE", "2", KARIM, entered);
+        inputs.put("2027-01", AMIRA, "BONUS", "500", KARIM, entered);
+        service.calculate("2027-01", LEILA, at("2027-01-28T10:15"));
+        service.approve("2027-01", LEILA, at("2027-01-28T10:20"));
     }
 
     /** Karim fills in Sarra's family, then Leila calculates and approves December. */

@@ -25,7 +25,11 @@ class RunEvent {
         CALCULATED,
         BACK_TO_DRAFT,
         INPUTS_CHANGED,
-        APPROVED
+        APPROVED,
+        PAYMENT_FILE_CREATED,
+        PAID,
+        CORRECTION_OPENED,
+        CORRECTION_INPUTS_CHANGED
     }
 
     @Id

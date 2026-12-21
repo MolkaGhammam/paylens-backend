@@ -61,7 +61,7 @@ public class PayslipService {
         List<Row> rows = new ArrayList<>();
         jdbc.query(
                 """
-                SELECT r.period, r.status, p.net FROM payroll_run r
+                SELECT r.period, r.status, r.paid_on, p.net FROM payroll_run r
                 LEFT JOIN payslip p ON p.run_id = r.id AND p.employee_id = ?
                 WHERE r.kind = 'REGULAR'
                 ORDER BY r.period DESC
@@ -76,15 +76,16 @@ public class PayslipService {
                                             period,
                                             Status.APPROVED,
                                             Money.of(net).toString(),
-                                            PayPeriod.parse(period).lastDay(),
+                                            payDay(rs, period),
                                             comparisons
                                                     .ofEmployee(
                                                             me.get().getId(),
                                                             PayPeriod.parse(period))
-                                                    .orElse(null)));
+                                                    .orElse(null),
+                                            "PAID".equals(rs.getString("status"))));
                         }
                     } else if (me.get().isActiveIn(PayPeriod.parse(period))) {
-                        rows.add(new Row(period, Status.NOT_READY, null, null, null));
+                        rows.add(new Row(period, Status.NOT_READY, null, null, null, null));
                     }
                 },
                 me.get().getId());
@@ -143,7 +144,7 @@ public class PayslipService {
                 .query(
                         """
                         SELECT p.id, p.gross, p.net, p.employer_cost, p.calculated_at, v.version,
-                               v.valid_from, r.status
+                               v.valid_from, r.status, r.paid_on
                         FROM payslip p
                         JOIN payroll_run r ON r.id = p.run_id
                         JOIN rule_version v ON v.id = p.rule_version_id
@@ -166,14 +167,21 @@ public class PayslipService {
                 money(rs, "gross"),
                 money(rs, "employer_cost"),
                 PayslipViews.taxes(lines),
-                PayPeriod.parse(period).lastDay(),
+                payDay(rs, period),
                 rs.getString("version"),
                 rs.getObject("valid_from", LocalDate.class),
                 rs.getObject("calculated_at", OffsetDateTime.class).toInstant(),
                 days[0],
                 days[1],
                 comparisons.ofEmployee(employee.getId(), PayPeriod.parse(period)).orElse(null),
-                lines);
+                lines,
+                "PAID".equals(rs.getString("status")));
+    }
+
+    /** The day the bank paid, or the last day of the month while the run is not paid. */
+    private static LocalDate payDay(ResultSet rs, String period) throws SQLException {
+        LocalDate paidOn = rs.getObject("paid_on", LocalDate.class);
+        return paidOn != null ? paidOn : PayPeriod.parse(period).lastDay();
     }
 
     private List<Line> lines(long payslipId) {
