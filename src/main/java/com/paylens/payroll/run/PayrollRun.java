@@ -9,6 +9,7 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "payroll_run")
@@ -35,6 +36,27 @@ public class PayrollRun {
     @Column(name = "approved_at")
     private Instant approvedAt;
 
+    @Enumerated(EnumType.STRING)
+    private RunKind kind;
+
+    @Column(name = "correction_no")
+    private Integer correctionNo;
+
+    @Column(name = "corrects_run_id")
+    private Long correctsRunId;
+
+    /** Why a correction was opened; payroll and HR only. */
+    private String reason;
+
+    @Column(name = "paid_on")
+    private LocalDate paidOn;
+
+    @Column(name = "paid_by")
+    private Long paidBy;
+
+    @Column(name = "paid_at")
+    private Instant paidAt;
+
     protected PayrollRun() {}
 
     PayrollRun(String period, Long openedBy, Instant openedAt) {
@@ -42,6 +64,7 @@ public class PayrollRun {
         this.status = RunStatus.DRAFT;
         this.openedBy = openedBy;
         this.openedAt = openedAt;
+        this.kind = RunKind.REGULAR;
     }
 
     void calculated() {
@@ -76,5 +99,38 @@ public class PayrollRun {
 
     public Instant getApprovedAt() {
         return approvedAt;
+    }
+
+    /** Approved or paid: the run's payslips are final. */
+    public boolean isApproved() {
+        return status == RunStatus.APPROVED || status == RunStatus.PAID;
+    }
+
+    public RunKind getKind() {
+        return kind;
+    }
+
+    public Integer getCorrectionNo() {
+        return correctionNo;
+    }
+
+    public Long getCorrectsRunId() {
+        return correctsRunId;
+    }
+
+    public String getReason() {
+        return reason;
+    }
+
+    public LocalDate getPaidOn() {
+        return paidOn;
+    }
+
+    public Long getPaidBy() {
+        return paidBy;
+    }
+
+    public Instant getPaidAt() {
+        return paidAt;
     }
 }

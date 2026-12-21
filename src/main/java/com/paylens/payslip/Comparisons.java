@@ -250,7 +250,8 @@ public class Comparisons {
                 FROM payslip p
                 JOIN payroll_run r ON r.id = p.run_id
                 JOIN employee e ON e.id = p.employee_id
-                WHERE r.period = ? AND (CAST(? AS BIGINT) IS NULL OR p.employee_id = ?)
+                WHERE r.period = ? AND r.kind = 'REGULAR'
+                  AND (CAST(? AS BIGINT) IS NULL OR p.employee_id = ?)
                 """,
                 rs -> {
                     found.put(

@@ -63,12 +63,13 @@ public class PayslipService {
                 """
                 SELECT r.period, r.status, p.net FROM payroll_run r
                 LEFT JOIN payslip p ON p.run_id = r.id AND p.employee_id = ?
+                WHERE r.kind = 'REGULAR'
                 ORDER BY r.period DESC
                 """,
                 rs -> {
                     String period = rs.getString("period");
                     BigDecimal net = rs.getBigDecimal("net");
-                    if ("APPROVED".equals(rs.getString("status"))) {
+                    if (approved(rs.getString("status"))) {
                         if (net != null) {
                             rows.add(
                                     new Row(
@@ -93,7 +94,7 @@ public class PayslipService {
     public Detail mine(String username, String period) {
         Employee me = employeeOf(username).orElseThrow(PayslipService::notFound);
         String status = runStatus(period).orElseThrow(PayslipService::notFound);
-        if (!"APPROVED".equals(status)) {
+        if (!approved(status)) {
             if (!me.isActiveIn(PayPeriod.parse(period))) {
                 throw notFound();
             }
@@ -130,7 +131,9 @@ public class PayslipService {
         }
         return jdbc
                 .queryForList(
-                        "SELECT status FROM payroll_run WHERE period = ?", String.class, period)
+                        "SELECT status FROM payroll_run WHERE period = ? AND kind = 'REGULAR'",
+                        String.class,
+                        period)
                 .stream()
                 .findFirst();
     }
@@ -144,7 +147,7 @@ public class PayslipService {
                         FROM payslip p
                         JOIN payroll_run r ON r.id = p.run_id
                         JOIN rule_version v ON v.id = p.rule_version_id
-                        WHERE r.period = ? AND p.employee_id = ?
+                        WHERE r.period = ? AND r.kind = 'REGULAR' AND p.employee_id = ?
                         """,
                         (rs, i) -> detail(rs, employee, period),
                         period,
@@ -158,7 +161,7 @@ public class PayslipService {
         int[] days = PayslipViews.days(lines);
         return new Detail(
                 period,
-                "APPROVED".equals(rs.getString("status")) ? Status.APPROVED : Status.NOT_READY,
+                approved(rs.getString("status")) ? Status.APPROVED : Status.NOT_READY,
                 money(rs, "net"),
                 money(rs, "gross"),
                 money(rs, "employer_cost"),
@@ -202,5 +205,10 @@ public class PayslipService {
 
     private static ApiException notFound() {
         return new ApiException(HttpStatus.NOT_FOUND, "PAYSLIP_NOT_FOUND");
+    }
+
+    /** A paid run is still approved: its payslips are final. */
+    private static boolean approved(String runStatus) {
+        return "APPROVED".equals(runStatus) || "PAID".equals(runStatus);
     }
 }

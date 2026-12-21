@@ -144,4 +144,33 @@ class BankAccountApiTest {
                 .containsEntry("cnss_employer_number", "0123456-78")
                 .containsEntry("tax_id", "1234567/A/M/000");
     }
+
+    private Map<String, Object> ines(String rib) {
+        Map<String, Object> body = new HashMap<>();
+        body.put("fullName", "Ines Bouzid");
+        body.put("number", "0062");
+        body.put("hireDate", "2027-01-01");
+        body.put("familySituation", "SINGLE");
+        body.put("children", 0);
+        body.put("monthlyGross", "1900");
+        body.put("jobTitle", "Assistante RH");
+        body.put("rib", rib);
+        return body;
+    }
+
+    @Test
+    void addsAnEmployeeWithJobTitleAndRib() throws Exception {
+        api.post(karim, "/api/employees", ines("99 123 0003310610277 52"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.jobTitle").value("Assistante RH"))
+                .andExpect(jsonPath("$.rib").value("99123000331061027752"));
+    }
+
+    @Test
+    void addsNobodyWhenTheRibIsWrong() throws Exception {
+        api.post(karim, "/api/employees", ines("99123000331061027725"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("RIB_KEY_INVALID"));
+        api.get(karim, "/api/employees/0062").andExpect(status().isNotFound());
+    }
 }

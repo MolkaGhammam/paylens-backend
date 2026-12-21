@@ -63,12 +63,14 @@ public class EmployeeService {
         BigDecimal gross = gross(form.monthlyGross());
         checkFamily(form.familySituation(), form.children());
         refuseIfLocked(form.hireDate());
+        String rib = form.rib() == null || form.rib().isBlank() ? null : Rib.parse(form.rib());
         if (employees.existsByNumber(form.number().trim())) {
             throw new ApiException(HttpStatus.CONFLICT, "EMPLOYEE_NUMBER_TAKEN");
         }
         Employee employee = new Employee(form.number().trim(), form.fullName(), form.hireDate());
         employee.setFamily(form.familySituation(), form.children());
         employee.setJobTitle(form.jobTitle());
+        employee.setRib(rib);
         employees.save(employee);
         salaries.save(new Salary(employee.getId(), gross, form.hireDate()));
         return changed(employee, by, Instant.now(clock), null, null);

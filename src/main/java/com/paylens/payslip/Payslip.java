@@ -39,6 +39,18 @@ public class Payslip {
     @Column(name = "calculated_at")
     private Instant calculatedAt;
 
+    /** 0 for the regular run, n for correction n. */
+    private int version;
+
+    @Column(name = "replaces_payslip_id")
+    private Long replacesPayslipId;
+
+    /** The family situation the IRPP was calculated with: SINGLE or HEAD_OF_HOUSEHOLD. */
+    @Column(name = "marital_status")
+    private String maritalStatus;
+
+    private Integer children;
+
     protected Payslip() {}
 
     public Payslip(
@@ -48,7 +60,8 @@ public class Payslip {
             BigDecimal gross,
             BigDecimal net,
             BigDecimal employerCost,
-            Instant calculatedAt) {
+            Instant calculatedAt,
+            Family family) {
         this.runId = runId;
         this.employeeId = employeeId;
         this.ruleVersionId = ruleVersionId;
@@ -56,9 +69,33 @@ public class Payslip {
         this.net = net;
         this.employerCost = employerCost;
         this.calculatedAt = calculatedAt;
+        this.maritalStatus = family.situation();
+        this.children = family.children();
     }
+
+    /** A correction's payslip: version n of the month, replacing the previous version. */
+    public Payslip asVersion(int version, Long replacesPayslipId) {
+        this.version = version;
+        this.replacesPayslipId = replacesPayslipId;
+        return this;
+    }
+
+    /** The family situation a payslip is calculated with. */
+    public record Family(String situation, int children) {}
 
     public Long getId() {
         return id;
+    }
+
+    public int getVersion() {
+        return version;
+    }
+
+    public Long getReplacesPayslipId() {
+        return replacesPayslipId;
+    }
+
+    public Family family() {
+        return maritalStatus == null ? null : new Family(maritalStatus, children);
     }
 }

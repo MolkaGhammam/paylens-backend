@@ -33,7 +33,7 @@ class BackToDraft {
             change.put("from", event.from());
             change.put("to", event.to());
         }
-        for (PayrollRun run : runs.findAllByStatus(RunStatus.CALCULATED)) {
+        for (PayrollRun run : runs.findAllByKindAndStatus(RunKind.REGULAR, RunStatus.CALCULATED)) {
             calculation.discard(run);
             history.record(run, Type.BACK_TO_DRAFT, event.by(), event.at(), change);
         }
@@ -41,7 +41,7 @@ class BackToDraft {
 
     @EventListener
     void on(InputsChanged event) {
-        runs.findByPeriod(event.period())
+        runs.findRegular(event.period())
                 .filter(run -> run.getStatus() == RunStatus.CALCULATED)
                 .ifPresent(
                         run -> {
