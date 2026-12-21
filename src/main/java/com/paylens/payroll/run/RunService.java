@@ -68,7 +68,9 @@ public class RunService {
 
     @Transactional(readOnly = true)
     public List<RunRow> list() {
-        return runs.findAllByOrderByPeriodDesc().stream().map(this::row).toList();
+        return runs.findAllByKindOrderByPeriodDesc(RunKind.REGULAR).stream()
+                .map(this::row)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -86,7 +88,7 @@ public class RunService {
     @Transactional
     RunView calculate(String period, String username, Instant at) {
         PayrollRun run = find(period);
-        if (run.getStatus() == RunStatus.APPROVED) {
+        if (run.isApproved()) {
             throw new ApiException(HttpStatus.CONFLICT, "RUN_APPROVED");
         }
         RuleVersion rules = ruleVersion(PayPeriod.parse(run.getPeriod()));
@@ -111,8 +113,7 @@ public class RunService {
         PayrollRun run = find(period);
         if (run.getStatus() != RunStatus.CALCULATED) {
             throw new ApiException(
-                    HttpStatus.CONFLICT,
-                    run.getStatus() == RunStatus.APPROVED ? "RUN_APPROVED" : "RUN_NOT_CALCULATED");
+                    HttpStatus.CONFLICT, run.isApproved() ? "RUN_APPROVED" : "RUN_NOT_CALCULATED");
         }
         run.approve(users.findByUsername(username).orElseThrow().getId(), at);
         history.record(run, Type.APPROVED, username, at, null);
@@ -135,7 +136,7 @@ public class RunService {
     }
 
     private PayrollRun find(String period) {
-        return runs.findByPeriod(parse(period).toString())
+        return runs.findRegular(parse(period).toString())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "RUN_NOT_FOUND"));
     }
 
@@ -185,7 +186,7 @@ public class RunService {
     @Transactional
     RunView open(String period, String username, Instant at) {
         PayPeriod p = parse(period);
-        if (runs.existsByPeriod(p.toString())) {
+        if (runs.existsRegular(p.toString())) {
             throw new ApiException(HttpStatus.CONFLICT, "RUN_ALREADY_EXISTS");
         }
         ruleVersion(p);
@@ -197,7 +198,7 @@ public class RunService {
 
     private RunRow row(PayrollRun run) {
         int toFix =
-                run.getStatus() == RunStatus.APPROVED
+                run.isApproved()
                         ? 0
                         : (int)
                                 readiness.check(PayPeriod.parse(run.getPeriod())).stream()

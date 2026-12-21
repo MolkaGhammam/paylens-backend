@@ -19,7 +19,8 @@ public final class EmployeeForms {
             FamilySituation familySituation,
             @Min(0) @Max(20) Integer children,
             @NotNull String monthlyGross,
-            @Size(max = 80) String jobTitle) {}
+            @Size(max = 80) String jobTitle,
+            String rib) {}
 
     /** A null jobTitle keeps the current one; a blank one clears it. */
     public record EmployeeChanges(

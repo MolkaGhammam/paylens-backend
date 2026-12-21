@@ -50,14 +50,13 @@ class DemoRuns implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        if (!runs.existsByPeriod("2026-10")) {
+        if (!runs.existsRegular("2026-10")) {
             payPastMonths();
         }
-        if (!runs.existsByPeriod("2026-12")) {
+        if (!runs.existsRegular("2026-12")) {
             service.open("2026-12", LEILA, at("2026-12-21T09:00"));
         }
-        boolean decemberOpen =
-                runs.findByPeriod("2026-12").orElseThrow().getStatus() != RunStatus.APPROVED;
+        boolean decemberOpen = !runs.findRegular("2026-12").orElseThrow().isApproved();
         if (decemberOpen && !approvedUntil.isBefore(YearMonth.of(2026, 12))) {
             payDecember();
         }

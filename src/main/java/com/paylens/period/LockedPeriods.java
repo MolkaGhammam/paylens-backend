@@ -22,7 +22,8 @@ public class LockedPeriods {
         return jdbc
                 .query(
                         """
-                        SELECT period FROM payroll_run WHERE status = 'APPROVED'
+                        SELECT period FROM payroll_run
+                        WHERE kind = 'REGULAR' AND status IN ('APPROVED', 'PAID')
                         ORDER BY period DESC LIMIT 1
                         """,
                         (rs, i) -> PayPeriod.parse(rs.getString(1)))

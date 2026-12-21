@@ -86,7 +86,10 @@ class RunCalculation {
                                 result.gross().amount(),
                                 result.net().amount(),
                                 result.employerCost().amount(),
-                                now));
+                                now,
+                                new Payslip.Family(
+                                        entry.employee().familySituation().name(),
+                                        entry.employee().getChildren())));
         int position = 0;
         for (var line : result.lines()) {
             lines.save(
