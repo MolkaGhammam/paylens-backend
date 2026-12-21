@@ -28,6 +28,21 @@ public class Company {
     @Column(nullable = false, length = 3)
     private String currency;
 
+    @Column(name = "legal_name")
+    private String legalName;
+
+    private String address;
+
+    @Column(name = "cnss_employer_number")
+    private String cnssEmployerNumber;
+
+    @Column(name = "tax_id")
+    private String taxId;
+
+    @JdbcTypeCode(SqlTypes.CHAR)
+    @Column(length = 20)
+    private String rib;
+
     protected Company() {}
 
     public Long getId() {
@@ -44,5 +59,25 @@ public class Company {
 
     public String getCurrency() {
         return currency;
+    }
+
+    public String getLegalName() {
+        return legalName;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public String getCnssEmployerNumber() {
+        return cnssEmployerNumber;
+    }
+
+    public String getTaxId() {
+        return taxId;
+    }
+
+    public String getRib() {
+        return rib;
     }
 }

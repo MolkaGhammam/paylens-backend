@@ -4,6 +4,7 @@ import com.paylens.api.ApiException;
 import com.paylens.employee.EmployeeForms.EmployeeChanges;
 import com.paylens.employee.EmployeeForms.NewEmployee;
 import com.paylens.money.Money;
+import com.paylens.payment.Rib;
 import com.paylens.period.LockedPeriods;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -67,6 +68,7 @@ public class EmployeeService {
         }
         Employee employee = new Employee(form.number().trim(), form.fullName(), form.hireDate());
         employee.setFamily(form.familySituation(), form.children());
+        employee.setJobTitle(form.jobTitle());
         employees.save(employee);
         salaries.save(new Salary(employee.getId(), gross, form.hireDate()));
         return changed(employee, by, Instant.now(clock), null, null);
@@ -83,7 +85,18 @@ public class EmployeeService {
         employee.rename(form.fullName());
         employee.hiredOn(form.hireDate());
         employee.setFamily(form.familySituation(), form.children());
+        if (form.jobTitle() != null) {
+            employee.setJobTitle(form.jobTitle());
+        }
         return changed(employee, by, Instant.now(clock), null, null);
+    }
+
+    /** The RIB changes no pay, so the month's run is not sent back to draft. */
+    @Transactional
+    public EmployeeView setBankAccount(String number, String rib) {
+        Employee employee = find(number);
+        employee.setRib(Rib.parse(rib));
+        return view(employee);
     }
 
     /**

@@ -105,7 +105,7 @@ class DemoRuns implements ApplicationRunner {
     private void setFamily(EmployeeView e, FamilySituation situation, Integer children) {
         employees.update(
                 e.number(),
-                new EmployeeChanges(e.fullName(), e.hireDate(), situation, children),
+                new EmployeeChanges(e.fullName(), e.hireDate(), situation, children, null),
                 KARIM);
     }
 
