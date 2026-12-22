@@ -30,7 +30,11 @@ final class RunViews {
             int inputCount,
             Totals totals,
             RunChange comparison,
-            Approval approval) {}
+            Approval approval,
+            List<CorrectionRef> corrections) {}
+
+    /** A correction of the month, oldest first. */
+    record CorrectionRef(int number, RunStatus status) {}
 
     /** Null until the run is approved. */
     record Approval(String fullName, String fullNameAr, Instant at) {}

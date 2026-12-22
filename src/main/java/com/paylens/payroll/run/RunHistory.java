@@ -7,9 +7,12 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 import org.springframework.stereotype.Component;
@@ -26,7 +29,9 @@ public class RunHistory {
             Instant at,
             Integer employees,
             Change change,
-            Payment payment) {}
+            Payment payment,
+            Integer correction,
+            String reason) {}
 
     /** A bank file's count and total, or the date a run was paid. */
     record Payment(Integer transfers, String total, LocalDate paidOn) {}
@@ -39,10 +44,22 @@ public class RunHistory {
 
     private final RunEventRepository events;
     private final AppUserRepository users;
+    private final PayrollRunRepository runs;
 
-    RunHistory(RunEventRepository events, AppUserRepository users) {
+    RunHistory(RunEventRepository events, AppUserRepository users, PayrollRunRepository runs) {
         this.events = events;
         this.users = users;
+        this.runs = runs;
+    }
+
+    public void correctionOpened(
+            PayrollRun correction, String username, Instant at, int employees) {
+        record(
+                correction,
+                Type.CORRECTION_OPENED,
+                username,
+                at,
+                Map.of("employees", employees, "reason", correction.getReason()));
     }
 
     public void fileWritten(
@@ -74,20 +91,26 @@ public class RunHistory {
     }
 
     /**
-     * Newest first, as the history screen reads it. Rows are written in the order things happen.
+     * Newest first, as the history screen reads it. Rows are written in the order things happen. A
+     * month's history also holds the steps of its corrections.
      */
     List<Event> of(PayrollRun run) {
-        List<RunEvent> oldestFirst = events.findByRunIdOrderByIdAsc(run.getId());
+        Map<Long, Integer> numbers = new HashMap<>();
+        numbers.put(run.getId(), run.getCorrectionNo());
+        if (run.getKind() == RunKind.REGULAR) {
+            runs.findCorrections(run.getPeriod())
+                    .forEach(c -> numbers.put(c.getId(), c.getCorrectionNo()));
+        }
+        List<RunEvent> oldestFirst = events.findByRunIdInOrderByIdAsc(numbers.keySet());
         Map<Long, AppUser> byId =
                 users.findAllById(oldestFirst.stream().map(RunEvent::getUserId).toList()).stream()
                         .collect(Collectors.toMap(AppUser::getId, Function.identity()));
         List<Event> result = new ArrayList<>();
-        boolean calculatedBefore = false;
+        Set<Long> calculatedBefore = new HashSet<>();
         for (RunEvent e : oldestFirst) {
             String code = e.getType().name();
-            if (e.getType() == Type.CALCULATED) {
-                code = calculatedBefore ? "CALCULATED_AGAIN" : code;
-                calculatedBefore = true;
+            if (e.getType() == Type.CALCULATED && !calculatedBefore.add(e.getRunId())) {
+                code = "CALCULATED_AGAIN";
             }
             AppUser by = byId.get(e.getUserId());
             result.add(
@@ -98,7 +121,9 @@ public class RunHistory {
                             e.getAt(),
                             employees(e.getDetail()),
                             change(e.getDetail()),
-                            payment(e.getDetail())));
+                            payment(e.getDetail()),
+                            numbers.get(e.getRunId()),
+                            e.getDetail() == null ? null : (String) e.getDetail().get("reason")));
         }
         Collections.reverse(result);
         return result;

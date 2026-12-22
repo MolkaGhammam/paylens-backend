@@ -60,6 +60,10 @@ class RunEvent {
         this.detail = detail;
     }
 
+    Long getRunId() {
+        return runId;
+    }
+
     Type getType() {
         return type;
     }
