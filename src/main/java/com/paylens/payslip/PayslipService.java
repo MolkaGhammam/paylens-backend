@@ -148,7 +148,7 @@ public class PayslipService {
         return stored(employee, period, version).orElseThrow(PayslipService::notFound);
     }
 
-    private Optional<Employee> employeeOf(String username) {
+    Optional<Employee> employeeOf(String username) {
         List<Long> ids =
                 jdbc.queryForList(
                         "SELECT employee_id FROM app_user WHERE username = ? AND employee_id IS NOT NULL",
