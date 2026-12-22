@@ -19,7 +19,8 @@ final class PayslipViews {
 
     /**
      * netPay, paidOn, comparison and paid are null until the month is approved. paidOn is the day
-     * the bank paid once paid is true, else the month's pay day.
+     * the bank paid once paid is true, else the month's pay day. version is the latest approved one
+     * (0 is the original) and correctedAt when a correction was approved.
      */
     record Row(
             String period,
@@ -27,7 +28,9 @@ final class PayslipViews {
             String netPay,
             LocalDate paidOn,
             Change comparison,
-            Boolean paid) {}
+            Boolean paid,
+            Integer version,
+            Instant correctedAt) {}
 
     /**
      * An employee gets only period and status while the month is not approved; HR and payroll also
@@ -48,7 +51,12 @@ final class PayslipViews {
             Integer daysInPeriod,
             Change comparison,
             List<Line> lines,
-            Boolean paid) {
+            Boolean paid,
+            Integer version,
+            List<VersionInfo> versions,
+            Correction correction,
+            Integer previousVersion,
+            List<PaymentInfo> payments) {
 
         static Detail notReady(String period) {
             return new Detail(
@@ -66,11 +74,37 @@ final class PayslipViews {
                     null,
                     null,
                     null,
+                    null,
+                    null,
+                    null,
+                    null,
+                    null,
                     null);
         }
     }
 
-    record Line(String code, String section, String amount, Map<String, Object> inputs) {}
+    /** Newest first; at is when the version was approved, or calculated if it was not yet. */
+    record VersionInfo(int version, Instant at) {}
+
+    /**
+     * What a correction changed for this person, from codes only: the reason stays with payroll and
+     * HR. difference is what was paid on top; paidOn is null until the bank paid it.
+     */
+    record Correction(
+            int number,
+            Instant at,
+            List<com.paylens.correction.CorrectionViews.Change> changes,
+            String difference,
+            LocalDate paidOn) {}
+
+    /**
+     * One transfer of the month to this person: the original net, then each positive difference.
+     */
+    record PaymentInfo(LocalDate paidOn, String amount) {}
+
+    /** was is the amount on the version this one replaced, only when it differs. */
+    record Line(
+            String code, String section, String amount, Map<String, Object> inputs, String was) {}
 
     /** Days paid and days in the month, read from the stored base salary inputs. */
     static int[] days(List<Line> lines) {

@@ -28,6 +28,13 @@ public class CorrectionSummaries {
         this.differences = differences;
     }
 
+    /** What HR changed for one person in a correction, against what it started from. */
+    public List<CorrectionViews.Change> changes(long runId, long employeeId) {
+        return runs.findById(runId)
+                .map(run -> differences.changes(run, employeeId))
+                .orElse(List.of());
+    }
+
     public List<Summary> of(String period) {
         return runs.findCorrections(period).stream()
                 .map(
