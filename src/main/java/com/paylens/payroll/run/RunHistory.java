@@ -72,6 +72,23 @@ public class RunHistory {
                 Map.of("transfers", transfers, "total", total));
     }
 
+    /** from and to are the corrected input before and after, formatted; null when absent. */
+    public void correctionInputChanged(
+            PayrollRun correction,
+            String username,
+            Instant at,
+            String employeeName,
+            String item,
+            String from,
+            String to) {
+        Map<String, Object> detail = new HashMap<>();
+        detail.put("employeeName", employeeName);
+        detail.put("item", item);
+        detail.put("from", from);
+        detail.put("to", to);
+        record(correction, Type.CORRECTION_INPUTS_CHANGED, username, at, detail);
+    }
+
     public void paid(PayrollRun run, String username, Instant at) {
         record(run, Type.PAID, username, at, Map.of("paidOn", run.getPaidOn().toString()));
     }

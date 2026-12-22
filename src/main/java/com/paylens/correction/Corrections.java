@@ -14,13 +14,10 @@ import com.paylens.payroll.run.RunHistory;
 import com.paylens.period.PayPeriod;
 import com.paylens.period.Today;
 import com.paylens.rules.RuleVersions;
-import java.math.BigDecimal;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -39,6 +36,7 @@ public class Corrections {
     private final RunHistory history;
     private final RuleVersions rules;
     private final JdbcTemplate jdbc;
+    private final CorrectionData data;
     private final Today today;
 
     Corrections(
@@ -48,6 +46,7 @@ public class Corrections {
             RunHistory history,
             RuleVersions rules,
             JdbcTemplate jdbc,
+            CorrectionData data,
             Today today) {
         this.runs = runs;
         this.employees = employees;
@@ -55,6 +54,7 @@ public class Corrections {
         this.history = history;
         this.rules = rules;
         this.jdbc = jdbc;
+        this.data = data;
         this.today = today;
     }
 
@@ -133,7 +133,7 @@ public class Corrections {
     }
 
     private void copyInputs(PayrollRun run, Employee e, Long userId, Instant at) {
-        baseline(run, e.getId())
+        data.baseline(run, e.getId())
                 .forEach(
                         (item, value) ->
                                 jdbc.update(
@@ -150,74 +150,15 @@ public class Corrections {
                                         Timestamp.from(at)));
     }
 
-    /**
-     * The inputs of the latest approved version before this correction: an earlier approved
-     * correction that had this employee, else the month's own inputs.
-     */
-    private Map<String, BigDecimal> baseline(PayrollRun run, Long employeeId) {
-        List<Long> source =
-                jdbc.queryForList(
-                        """
-                        SELECT c.id FROM payroll_run c
-                        JOIN correction_employee ce ON ce.run_id = c.id
-                        WHERE c.period = ? AND c.kind = 'CORRECTION'
-                          AND c.status IN ('APPROVED', 'PAID') AND c.correction_no < ?
-                          AND ce.employee_id = ?
-                        ORDER BY c.correction_no DESC LIMIT 1
-                        """,
-                        Long.class,
-                        run.getPeriod(),
-                        run.getCorrectionNo(),
-                        employeeId);
-        Map<String, BigDecimal> values = new HashMap<>();
-        jdbc.query(
-                source.isEmpty()
-                        ? "SELECT item_code, value FROM pay_input WHERE period = ? AND employee_id = ?"
-                        : "SELECT item_code, value FROM correction_input WHERE run_id = ? AND employee_id = ?",
-                rs -> {
-                    values.put(rs.getString(1), rs.getBigDecimal(2));
-                },
-                source.isEmpty() ? run.getPeriod() : source.get(0),
-                employeeId);
-        return values;
-    }
-
-    private Map<String, BigDecimal> current(PayrollRun run, Long employeeId) {
-        Map<String, BigDecimal> values = new HashMap<>();
-        jdbc.query(
-                "SELECT item_code, value FROM correction_input WHERE run_id = ? AND employee_id = ?",
-                rs -> {
-                    values.put(rs.getString(1), rs.getBigDecimal(2));
-                },
-                run.getId(),
-                employeeId);
-        return values;
-    }
-
-    private static boolean same(Map<String, BigDecimal> a, Map<String, BigDecimal> b) {
-        return a.keySet().equals(b.keySet())
-                && a.entrySet().stream()
-                        .allMatch(en -> en.getValue().compareTo(b.get(en.getKey())) == 0);
-    }
-
     private CorrectionView view(PayrollRun run) {
         List<Person> people =
-                jdbc
-                        .queryForList(
-                                "SELECT employee_id FROM correction_employee WHERE run_id = ?",
-                                Long.class,
-                                run.getId())
-                        .stream()
-                        .map(id -> employees.findById(id).orElseThrow())
-                        .sorted((a, b) -> a.getNumber().compareTo(b.getNumber()))
+                data.employeesOf(run).stream()
                         .map(
                                 e ->
                                         new Person(
                                                 e.getNumber(),
                                                 e.fullName(),
-                                                !same(
-                                                        baseline(run, e.getId()),
-                                                        current(run, e.getId()))))
+                                                data.changed(run, e.getId())))
                         .toList();
         PayPeriod p = PayPeriod.parse(run.getPeriod());
         return new CorrectionView(

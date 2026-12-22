@@ -100,7 +100,7 @@ public class PayrollRun {
         paidAt = at;
     }
 
-    void backToDraft() {
+    public void backToDraft() {
         status = RunStatus.DRAFT;
     }
 
