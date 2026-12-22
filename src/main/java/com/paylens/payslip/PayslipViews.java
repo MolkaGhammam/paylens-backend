@@ -83,6 +83,42 @@ final class PayslipViews {
         }
     }
 
+    /**
+     * One version laid out as the printed document: everything stored, nothing recalculated.
+     * versions run oldest first; replaces is the day the previous version was approved. Only the
+     * last 4 digits of the RIB leave the server, and only paid payments are listed.
+     */
+    record Document(
+            String period,
+            int version,
+            List<VersionInfo> versions,
+            LocalDate replaces,
+            CompanyInfo company,
+            EmployeeInfo employee,
+            int daysPaid,
+            int daysInPeriod,
+            List<Line> lines,
+            String gross,
+            String totalEarnings,
+            String totalDeductions,
+            String netPay,
+            String employerCost,
+            List<PaidPayment> payments,
+            String ruleVersion,
+            Instant calculatedAt) {}
+
+    record CompanyInfo(String name, String address, String cnssNumber, String taxId) {}
+
+    record EmployeeInfo(
+            String number,
+            String fullName,
+            String jobTitle,
+            String familySituation,
+            int children,
+            String ribEnd) {}
+
+    record PaidPayment(LocalDate paidOn, String amount) {}
+
     /** Newest first; at is when the version was approved, or calculated if it was not yet. */
     record VersionInfo(int version, Instant at) {}
 
