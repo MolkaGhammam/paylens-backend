@@ -82,11 +82,11 @@ public class PayrollRun {
         return new PayrollRun(corrects.getPeriod(), number, corrects.getId(), reason, openedBy, at);
     }
 
-    void calculated() {
+    public void calculated() {
         status = RunStatus.CALCULATED;
     }
 
-    void approve(Long userId, Instant at) {
+    public void approve(Long userId, Instant at) {
         status = RunStatus.APPROVED;
         approvedBy = userId;
         approvedAt = at;

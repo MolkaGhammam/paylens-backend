@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 /** Payroll only, through the /api/runs/** rule. */
 @RestController
-@RequestMapping("/api/runs/{period}/payment")
+@RequestMapping({"/api/runs/{period}/payment", "/api/runs/{period}/corrections/{no}/payment"})
 class PaymentController {
 
     private static final MediaType CSV = new MediaType("text", "csv", StandardCharsets.UTF_8);
@@ -31,13 +31,16 @@ class PaymentController {
     }
 
     @GetMapping
-    Payment get(@PathVariable String period) {
-        return service.get(period);
+    Payment get(@PathVariable String period, @PathVariable(required = false) Integer no) {
+        return service.get(period, no);
     }
 
     @GetMapping("/file")
-    ResponseEntity<byte[]> file(@PathVariable String period, @AuthenticationPrincipal Jwt jwt) {
-        WrittenFile file = service.file(period, jwt.getSubject());
+    ResponseEntity<byte[]> file(
+            @PathVariable String period,
+            @PathVariable(required = false) Integer no,
+            @AuthenticationPrincipal Jwt jwt) {
+        WrittenFile file = service.file(period, no, jwt.getSubject());
         return ResponseEntity.ok()
                 .contentType(CSV)
                 .header(
@@ -49,8 +52,9 @@ class PaymentController {
     @PostMapping
     Payment pay(
             @PathVariable String period,
+            @PathVariable(required = false) Integer no,
             @RequestBody PaidOn body,
             @AuthenticationPrincipal Jwt jwt) {
-        return service.pay(period, body.paidOn(), jwt.getSubject());
+        return service.pay(period, no, body.paidOn(), jwt.getSubject());
     }
 }

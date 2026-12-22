@@ -25,14 +25,19 @@ class Transfers {
         this.jdbc = jdbc;
     }
 
-    /** The net of every payslip of a regular run above zero, with today's RIB. */
+    /**
+     * What the run pays above zero, with today's RIB: the net of a regular payslip, the difference
+     * with the payslip it replaces for a correction.
+     */
     List<Due> due(long runId) {
         return jdbc.query(
                 """
-                SELECT e.id AS employee_id, e.number, e.rib, p.net AS amount,
+                SELECT e.id AS employee_id, e.number, e.rib, p.net - coalesce(o.net, 0) AS amount,
                        trim(e.first_name || ' ' || e.last_name) AS full_name
-                FROM payslip p JOIN employee e ON e.id = p.employee_id
-                WHERE p.run_id = ? AND p.net > 0
+                FROM payslip p
+                JOIN employee e ON e.id = p.employee_id
+                LEFT JOIN payslip o ON o.id = p.replaces_payslip_id
+                WHERE p.run_id = ? AND p.net - coalesce(o.net, 0) > 0
                 ORDER BY e.number
                 """,
                 DUE,

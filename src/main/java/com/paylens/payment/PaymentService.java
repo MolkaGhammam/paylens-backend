@@ -52,13 +52,18 @@ public class PaymentService {
     }
 
     @Transactional(readOnly = true)
-    public Payment get(String period) {
-        return view(approvedRun(period));
+    public Payment get(String period, Integer correction) {
+        return view(approvedRun(period, correction));
     }
 
     @Transactional
-    public WrittenFile file(String period, String username) {
-        return file(period, username, today.now());
+    public WrittenFile file(String period, Integer correction, String username) {
+        return file(period, correction, username, today.now());
+    }
+
+    @Transactional
+    WrittenFile file(String period, String username, Instant at) {
+        return file(period, null, username, at);
     }
 
     /**
@@ -66,8 +71,8 @@ public class PaymentService {
      * transfers are given back as they are.
      */
     @Transactional
-    WrittenFile file(String period, String username, Instant at) {
-        PayrollRun run = approvedRun(period);
+    WrittenFile file(String period, Integer correction, String username, Instant at) {
+        PayrollRun run = approvedRun(period, correction);
         String name = BankFile.name(run.getPeriod(), run.getCorrectionNo());
         if (run.getStatus() == RunStatus.PAID) {
             return new WrittenFile(name, content(run, transfers.stored(run.getId())));
@@ -84,17 +89,23 @@ public class PaymentService {
     }
 
     @Transactional
-    public Payment pay(String period, LocalDate paidOn, String username) {
-        return pay(period, paidOn, username, today.now());
+    public Payment pay(String period, Integer correction, LocalDate paidOn, String username) {
+        return pay(period, correction, paidOn, username, today.now());
     }
 
     @Transactional
     Payment pay(String period, LocalDate paidOn, String username, Instant at) {
-        PayrollRun run = approvedRun(period);
+        return pay(period, null, paidOn, username, at);
+    }
+
+    @Transactional
+    Payment pay(String period, Integer correction, LocalDate paidOn, String username, Instant at) {
+        PayrollRun run = approvedRun(period, correction);
         if (run.getStatus() == RunStatus.PAID) {
             throw new ApiException(HttpStatus.CONFLICT, "RUN_ALREADY_PAID");
         }
-        if (transfers.stored(run.getId()).isEmpty()) {
+        // A correction with nothing to pay still has its file written, with no transfer.
+        if (history.lastFile(run).isEmpty()) {
             throw new ApiException(HttpStatus.CONFLICT, "PAYMENT_FILE_REQUIRED");
         }
         if (paidOn == null || paidOn.isBefore(approvedOn(run)) || paidOn.isAfter(today.date())) {
@@ -145,9 +156,12 @@ public class PaymentService {
         return Today.dateOf(run.getApprovedAt());
     }
 
-    private PayrollRun approvedRun(String period) {
+    private PayrollRun approvedRun(String period, Integer correction) {
+        String month = parse(period);
         PayrollRun run =
-                runs.findRegular(parse(period))
+                (correction == null
+                                ? runs.findRegular(month)
+                                : runs.findCorrection(month, correction))
                         .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "RUN_NOT_FOUND"));
         if (!run.isApproved()) {
             throw new ApiException(HttpStatus.CONFLICT, "RUN_NOT_APPROVED");

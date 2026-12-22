@@ -24,7 +24,7 @@ import org.springframework.stereotype.Component;
 
 /** Runs the engine for everyone a run pays and stores the result, replacing any earlier one. */
 @Component
-class RunCalculation {
+public class RunCalculation {
 
     private final ReadinessCheck readiness;
     private final PayslipRepository payslips;
@@ -77,19 +77,24 @@ class RunCalculation {
             com.paylens.payroll.engine.Payslip result,
             long ruleVersionId,
             Instant now) {
-        Payslip payslip =
-                payslips.save(
-                        new Payslip(
-                                run.getId(),
-                                entry.employee().getId(),
-                                ruleVersionId,
-                                result.gross().amount(),
-                                result.net().amount(),
-                                result.employerCost().amount(),
-                                now,
-                                new Payslip.Family(
-                                        entry.employee().familySituation().name(),
-                                        entry.employee().getChildren())));
+        store(
+                new Payslip(
+                        run.getId(),
+                        entry.employee().getId(),
+                        ruleVersionId,
+                        result.gross().amount(),
+                        result.net().amount(),
+                        result.employerCost().amount(),
+                        now,
+                        new Payslip.Family(
+                                entry.employee().familySituation().name(),
+                                entry.employee().getChildren())),
+                result);
+    }
+
+    /** Saves a payslip with the lines the engine produced for it. */
+    public void store(Payslip unsaved, com.paylens.payroll.engine.Payslip result) {
+        Payslip payslip = payslips.save(unsaved);
         int position = 0;
         for (var line : result.lines()) {
             lines.save(

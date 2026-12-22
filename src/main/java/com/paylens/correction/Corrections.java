@@ -37,6 +37,8 @@ public class Corrections {
     private final RuleVersions rules;
     private final JdbcTemplate jdbc;
     private final CorrectionData data;
+    private final CorrectionRuns calculation;
+    private final CorrectionDifferences differences;
     private final Today today;
 
     Corrections(
@@ -47,6 +49,8 @@ public class Corrections {
             RuleVersions rules,
             JdbcTemplate jdbc,
             CorrectionData data,
+            CorrectionRuns calculation,
+            CorrectionDifferences differences,
             Today today) {
         this.runs = runs;
         this.employees = employees;
@@ -55,6 +59,8 @@ public class Corrections {
         this.rules = rules;
         this.jdbc = jdbc;
         this.data = data;
+        this.calculation = calculation;
+        this.differences = differences;
         this.today = today;
     }
 
@@ -97,10 +103,28 @@ public class Corrections {
 
     @Transactional(readOnly = true)
     public CorrectionView get(String period, int number) {
-        return view(
-                runs.findCorrection(regular(period).getPeriod(), number)
-                        .orElseThrow(
-                                () -> new ApiException(HttpStatus.NOT_FOUND, "RUN_NOT_FOUND")));
+        return view(find(period, number));
+    }
+
+    @Transactional
+    public CorrectionView calculate(String period, int number, String username) {
+        PayrollRun run = find(period, number);
+        calculation.calculate(run, username, today.now());
+        runs.flush();
+        return view(run);
+    }
+
+    @Transactional
+    public CorrectionView approve(String period, int number, String username) {
+        PayrollRun run = find(period, number);
+        calculation.approve(run, username, today.now());
+        runs.flush();
+        return view(run);
+    }
+
+    private PayrollRun find(String period, int number) {
+        return runs.findCorrection(regular(period).getPeriod(), number)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "RUN_NOT_FOUND"));
     }
 
     private List<Employee> chosen(PayrollRun regular, List<String> numbers) {
@@ -168,10 +192,10 @@ public class Corrections {
                 run.getReason(),
                 rules.validOn(p.firstDay()).orElseThrow().version(),
                 people,
-                null,
-                List.of(),
+                differences.totals(run),
+                differences.lines(run),
                 approval(run),
-                null,
+                differences.periodNet(run),
                 run.getPaidOn());
     }
 
