@@ -89,6 +89,14 @@ public class RunHistory {
         record(correction, Type.CORRECTION_INPUTS_CHANGED, username, at, detail);
     }
 
+    public void calculated(PayrollRun run, String username, Instant at, int employees) {
+        record(run, Type.CALCULATED, username, at, Map.of("employees", employees));
+    }
+
+    public void approved(PayrollRun run, String username, Instant at) {
+        record(run, Type.APPROVED, username, at, null);
+    }
+
     public void paid(PayrollRun run, String username, Instant at) {
         record(run, Type.PAID, username, at, Map.of("paidOn", run.getPaidOn().toString()));
     }

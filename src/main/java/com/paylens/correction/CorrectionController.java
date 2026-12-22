@@ -61,6 +61,22 @@ class CorrectionController {
         return edits.remove(period, number, employee, item, jwt.getSubject());
     }
 
+    @PostMapping("/{number}/calculate")
+    CorrectionView calculate(
+            @PathVariable String period,
+            @PathVariable int number,
+            @AuthenticationPrincipal Jwt jwt) {
+        return service.calculate(period, number, jwt.getSubject());
+    }
+
+    @PostMapping("/{number}/approve")
+    CorrectionView approve(
+            @PathVariable String period,
+            @PathVariable int number,
+            @AuthenticationPrincipal Jwt jwt) {
+        return service.approve(period, number, jwt.getSubject());
+    }
+
     @GetMapping("/{number}")
     CorrectionView get(@PathVariable String period, @PathVariable int number) {
         return service.get(period, number);

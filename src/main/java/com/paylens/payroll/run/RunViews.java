@@ -1,5 +1,6 @@
 package com.paylens.payroll.run;
 
+import com.paylens.correction.CorrectionSummaries.Summary;
 import com.paylens.payroll.run.ReadinessCheck.Person;
 import com.paylens.payslip.Comparisons.RunChange;
 import java.time.Instant;
@@ -18,7 +19,8 @@ final class RunViews {
             Instant approvedAt,
             String totalNet,
             int toFix,
-            LocalDate paidOn) {}
+            LocalDate paidOn,
+            List<Summary> corrections) {}
 
     record RunView(
             String period,
@@ -31,10 +33,7 @@ final class RunViews {
             Totals totals,
             RunChange comparison,
             Approval approval,
-            List<CorrectionRef> corrections) {}
-
-    /** A correction of the month, oldest first. */
-    record CorrectionRef(int number, RunStatus status) {}
+            List<Summary> corrections) {}
 
     /** Null until the run is approved. */
     record Approval(String fullName, String fullNameAr, Instant at) {}

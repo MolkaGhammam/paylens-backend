@@ -3,6 +3,7 @@ package com.paylens.payroll.run;
 import com.paylens.api.ApiException;
 import com.paylens.auth.AppUser;
 import com.paylens.auth.AppUserRepository;
+import com.paylens.correction.CorrectionSummaries;
 import com.paylens.inputs.PayInputs;
 import com.paylens.money.Money;
 import com.paylens.payroll.engine.RuleVersion;
@@ -11,7 +12,6 @@ import com.paylens.payroll.run.ReadinessCheck.Status;
 import com.paylens.payroll.run.RunEvent.Type;
 import com.paylens.payroll.run.RunHistory.Event;
 import com.paylens.payroll.run.RunViews.Approval;
-import com.paylens.payroll.run.RunViews.CorrectionRef;
 import com.paylens.payroll.run.RunViews.RunRow;
 import com.paylens.payroll.run.RunViews.RunView;
 import com.paylens.payroll.run.RunViews.Totals;
@@ -42,6 +42,7 @@ public class RunService {
     private final AppUserRepository users;
     private final Comparisons comparisons;
     private final PayInputs inputs;
+    private final CorrectionSummaries corrections;
     private final Clock clock;
 
     RunService(
@@ -54,6 +55,7 @@ public class RunService {
             AppUserRepository users,
             Comparisons comparisons,
             PayInputs inputs,
+            CorrectionSummaries corrections,
             Clock clock) {
         this.runs = runs;
         this.readiness = readiness;
@@ -64,6 +66,7 @@ public class RunService {
         this.users = users;
         this.comparisons = comparisons;
         this.inputs = inputs;
+        this.corrections = corrections;
         this.clock = clock;
     }
 
@@ -156,9 +159,7 @@ public class RunService {
                 totals(run),
                 run.getStatus() == RunStatus.DRAFT ? null : comparisons.ofRun(p).orElse(null),
                 approval(run),
-                runs.findCorrections(run.getPeriod()).stream()
-                        .map(c -> new CorrectionRef(c.getCorrectionNo(), c.getStatus()))
-                        .toList());
+                corrections.of(run.getPeriod()));
     }
 
     private Approval approval(PayrollRun run) {
@@ -215,7 +216,8 @@ public class RunService {
                 run.getApprovedAt(),
                 totals == null ? null : totals.net(),
                 toFix,
-                run.getPaidOn());
+                run.getPaidOn(),
+                corrections.of(run.getPeriod()));
     }
 
     private RuleVersion ruleVersion(PayPeriod period) {

@@ -13,6 +13,7 @@ import com.paylens.payroll.run.PayrollRun;
 import com.paylens.payroll.run.PayrollRunRepository;
 import com.paylens.payroll.run.RunHistory;
 import com.paylens.payroll.run.RunStatus;
+import com.paylens.payslip.PayslipRepository;
 import com.paylens.period.PayPeriod;
 import com.paylens.period.Today;
 import java.math.BigDecimal;
@@ -35,6 +36,7 @@ public class CorrectionEdits {
     private final AppUserRepository users;
     private final RunHistory history;
     private final PayInputs inputs;
+    private final PayslipRepository payslips;
     private final CorrectionData data;
     private final JdbcTemplate jdbc;
     private final Today today;
@@ -45,6 +47,7 @@ public class CorrectionEdits {
             AppUserRepository users,
             RunHistory history,
             PayInputs inputs,
+            PayslipRepository payslips,
             CorrectionData data,
             JdbcTemplate jdbc,
             Today today) {
@@ -53,6 +56,7 @@ public class CorrectionEdits {
         this.users = users;
         this.history = history;
         this.inputs = inputs;
+        this.payslips = payslips;
         this.data = data;
         this.jdbc = jdbc;
         this.today = today;
@@ -131,6 +135,7 @@ public class CorrectionEdits {
                     from == null ? null : PayInputs.text(unit, from),
                     to == null ? null : PayInputs.text(unit, to));
             if (run.getStatus() == RunStatus.CALCULATED) {
+                payslips.deleteByRunId(run.getId());
                 run.backToDraft();
             }
         }
