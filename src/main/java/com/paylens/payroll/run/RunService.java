@@ -11,6 +11,7 @@ import com.paylens.payroll.run.ReadinessCheck.Status;
 import com.paylens.payroll.run.RunEvent.Type;
 import com.paylens.payroll.run.RunHistory.Event;
 import com.paylens.payroll.run.RunViews.Approval;
+import com.paylens.payroll.run.RunViews.CorrectionRef;
 import com.paylens.payroll.run.RunViews.RunRow;
 import com.paylens.payroll.run.RunViews.RunView;
 import com.paylens.payroll.run.RunViews.Totals;
@@ -154,7 +155,10 @@ public class RunService {
                 inputs.count(p),
                 totals(run),
                 run.getStatus() == RunStatus.DRAFT ? null : comparisons.ofRun(p).orElse(null),
-                approval(run));
+                approval(run),
+                runs.findCorrections(run.getPeriod()).stream()
+                        .map(c -> new CorrectionRef(c.getCorrectionNo(), c.getStatus()))
+                        .toList());
     }
 
     private Approval approval(PayrollRun run) {

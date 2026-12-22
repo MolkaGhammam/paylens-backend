@@ -67,6 +67,21 @@ public class PayrollRun {
         this.kind = RunKind.REGULAR;
     }
 
+    private PayrollRun(
+            String period, int number, Long corrects, String reason, Long openedBy, Instant at) {
+        this(period, openedBy, at);
+        this.kind = RunKind.CORRECTION;
+        this.correctionNo = number;
+        this.correctsRunId = corrects;
+        this.reason = reason;
+    }
+
+    /** Correction number n of a month, linked to the regular run it corrects. */
+    public static PayrollRun correction(
+            PayrollRun corrects, int number, String reason, Long openedBy, Instant at) {
+        return new PayrollRun(corrects.getPeriod(), number, corrects.getId(), reason, openedBy, at);
+    }
+
     void calculated() {
         status = RunStatus.CALCULATED;
     }
