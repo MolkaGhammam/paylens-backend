@@ -56,6 +56,14 @@ class SecurityConfig {
                                         .hasAnyRole("HR", "PAYROLL")
                                         .requestMatchers("/api/employees/**")
                                         .hasRole("HR")
+                                        .requestMatchers(
+                                                HttpMethod.PUT,
+                                                "/api/runs/*/corrections/*/inputs/**")
+                                        .hasRole("HR")
+                                        .requestMatchers(
+                                                HttpMethod.DELETE,
+                                                "/api/runs/*/corrections/*/inputs/**")
+                                        .hasRole("HR")
                                         .requestMatchers("/api/runs/**", "/api/rule-versions/**")
                                         .hasRole("PAYROLL")
                                         .requestMatchers("/api/me/payslips/**")

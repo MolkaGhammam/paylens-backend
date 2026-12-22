@@ -82,7 +82,7 @@ public class PayInputs {
                         .filter(e -> e.isActiveIn(p))
                         .map(e -> row(e, p, stored.getOrDefault(e.getId(), List.of())))
                         .toList();
-        return new PeriodInputs(p.toString(), locked.isLocked(p.firstDay()), rows);
+        return new PeriodInputs(p.toString(), locked.isLocked(p.firstDay()), rows, null);
     }
 
     @Transactional
@@ -187,7 +187,7 @@ public class PayInputs {
                 inputs);
     }
 
-    private static String text(String unit, BigDecimal value) {
+    public static String text(String unit, BigDecimal value) {
         return "AMOUNT".equals(unit)
                 ? Money.of(value).toString()
                 : value.setScale(2, RoundingMode.UNNECESSARY).toPlainString();
@@ -208,7 +208,12 @@ public class PayInputs {
         return e;
     }
 
-    private String unitOf(String item) {
+    /** A typed value for an item of a period, checked by the rules every input follows. */
+    public BigDecimal parse(String item, String text, PayPeriod p) {
+        return value(unitOf(item), text, p);
+    }
+
+    public String unitOf(String item) {
         return jdbc
                 .queryForList("SELECT unit FROM pay_item WHERE code = ?", String.class, item)
                 .stream()
