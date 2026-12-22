@@ -6,7 +6,7 @@ import java.time.LocalDate;
 import java.util.List;
 
 /** What the correction screens read. Amounts are 3-decimal strings. */
-final class CorrectionViews {
+public final class CorrectionViews {
 
     private CorrectionViews() {}
 
@@ -35,7 +35,7 @@ final class CorrectionViews {
     record Line(String number, String fullName, List<Change> changes, String difference) {}
 
     /** from or to is null when the item was absent before or after. */
-    record Change(String itemCode, String from, String to) {}
+    public record Change(String itemCode, String from, String to) {}
 
     record Approval(String fullName, String fullNameAr, Instant at) {}
 }

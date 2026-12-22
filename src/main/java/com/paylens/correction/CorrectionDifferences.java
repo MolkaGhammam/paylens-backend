@@ -88,7 +88,7 @@ class CorrectionDifferences {
         return inputs.items().stream().map(i -> i.code()).filter(changed::contains).toList();
     }
 
-    private List<Change> changes(PayrollRun run, Long employeeId) {
+    List<Change> changes(PayrollRun run, Long employeeId) {
         Map<String, BigDecimal> was = data.baseline(run, employeeId);
         Map<String, BigDecimal> now = data.current(run, employeeId);
         return inputs.items().stream()
