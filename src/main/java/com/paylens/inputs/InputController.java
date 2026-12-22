@@ -1,5 +1,6 @@
 package com.paylens.inputs;
 
+import com.paylens.correction.CorrectionEdits;
 import com.paylens.inputs.InputViews.Item;
 import com.paylens.inputs.InputViews.NewValue;
 import com.paylens.inputs.InputViews.PeriodInputs;
@@ -19,9 +20,11 @@ import org.springframework.web.bind.annotation.RestController;
 class InputController {
 
     private final PayInputs inputs;
+    private final CorrectionEdits corrections;
 
-    InputController(PayInputs inputs) {
+    InputController(PayInputs inputs, CorrectionEdits corrections) {
         this.inputs = inputs;
+        this.corrections = corrections;
     }
 
     @GetMapping("/api/pay-items")
@@ -37,7 +40,7 @@ class InputController {
 
     @GetMapping("/api/periods/{period}/inputs")
     PeriodInputs of(@PathVariable String period) {
-        return inputs.of(period);
+        return corrections.withCorrection(inputs.of(period));
     }
 
     @PutMapping("/api/periods/{period}/inputs/{number}/{item}")

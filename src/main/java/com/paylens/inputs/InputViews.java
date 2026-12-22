@@ -1,5 +1,6 @@
 package com.paylens.inputs;
 
+import com.paylens.payroll.run.RunStatus;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -20,7 +21,20 @@ public final class InputViews {
             LocalDate leavesOn,
             List<Input> inputs) {}
 
-    public record PeriodInputs(String period, boolean locked, List<Row> employees) {}
+    /** correction is the month's open correction, if there is one. */
+    public record PeriodInputs(
+            String period, boolean locked, List<Row> employees, CorrectionInputs correction) {}
 
-    record NewValue(String value) {}
+    /** The inputs HR may change in a correction; reason is for payroll and HR only. */
+    public record CorrectionInputs(
+            int number, RunStatus status, String reason, List<CorrectionRow> employees) {}
+
+    public record CorrectionRow(String number, String fullName, List<CorrectedInput> inputs) {}
+
+    /**
+     * was is the approved value, value the corrected one; either is null when the item is absent.
+     */
+    public record CorrectedInput(String itemCode, String value, String was) {}
+
+    public record NewValue(String value) {}
 }

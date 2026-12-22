@@ -18,16 +18,23 @@ public final class EmployeeForms {
             @NotNull LocalDate hireDate,
             FamilySituation familySituation,
             @Min(0) @Max(20) Integer children,
-            @NotNull String monthlyGross) {}
+            @NotNull String monthlyGross,
+            @Size(max = 80) String jobTitle,
+            String rib) {}
 
+    /** A null jobTitle keeps the current one; a blank one clears it. */
     public record EmployeeChanges(
             @NotBlank @Size(max = 200) String fullName,
             @NotNull LocalDate hireDate,
             FamilySituation familySituation,
-            @Min(0) @Max(20) Integer children) {}
+            @Min(0) @Max(20) Integer children,
+            @Size(max = 80) String jobTitle) {}
 
     /** validFrom may be any day; without it the salary starts on the first open day. */
     record NewSalary(@NotNull String monthlyGross, LocalDate validFrom) {}
+
+    /** Spaces are allowed: banks print a RIB in groups. */
+    record BankAccount(String rib) {}
 
     /** A null endDate means the employee is not leaving. */
     record EndDate(LocalDate endDate) {}

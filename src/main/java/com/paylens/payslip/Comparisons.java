@@ -17,8 +17,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
 /**
- * Compares a month with the month before, from stored payslips only (US-09). A month with no
- * calculated month before it has nothing to compare with.
+ * Compares a month with the month before, from stored payslips only (US-09), each month at its
+ * latest approved version. A month with no calculated month before it has nothing to compare with.
  */
 @Component
 public class Comparisons {
@@ -242,7 +242,8 @@ public class Comparisons {
         Map<Long, Stored> found = new HashMap<>();
         jdbc.query(
                 """
-                SELECT p.employee_id, e.first_name || ' ' || e.last_name AS name, p.net,
+                SELECT DISTINCT ON (p.employee_id)
+                       p.employee_id, e.first_name || ' ' || e.last_name AS name, p.net,
                        e.hire_date, e.end_date, p.rule_version_id,
                        (SELECT s.monthly_gross FROM salary s
                         WHERE s.employee_id = p.employee_id AND s.valid_from <= ?
@@ -250,7 +251,9 @@ public class Comparisons {
                 FROM payslip p
                 JOIN payroll_run r ON r.id = p.run_id
                 JOIN employee e ON e.id = p.employee_id
-                WHERE r.period = ? AND (CAST(? AS BIGINT) IS NULL OR p.employee_id = ?)
+                WHERE r.period = ? AND (r.kind = 'REGULAR' OR r.status IN ('APPROVED', 'PAID'))
+                  AND (CAST(? AS BIGINT) IS NULL OR p.employee_id = ?)
+                ORDER BY p.employee_id, p.version DESC
                 """,
                 rs -> {
                     found.put(

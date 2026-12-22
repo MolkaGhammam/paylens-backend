@@ -1,8 +1,10 @@
 package com.paylens.payroll.run;
 
+import com.paylens.correction.CorrectionSummaries.Summary;
 import com.paylens.payroll.run.ReadinessCheck.Person;
 import com.paylens.payslip.Comparisons.RunChange;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 /** What the runs list and the run screen read. Amounts are 3-decimal strings. */
@@ -10,8 +12,15 @@ final class RunViews {
 
     private RunViews() {}
 
+    /** paidOn is null until the run is paid. */
     record RunRow(
-            String period, RunStatus status, Instant approvedAt, String totalNet, int toFix) {}
+            String period,
+            RunStatus status,
+            Instant approvedAt,
+            String totalNet,
+            int toFix,
+            LocalDate paidOn,
+            List<Summary> corrections) {}
 
     record RunView(
             String period,
@@ -23,7 +32,8 @@ final class RunViews {
             int inputCount,
             Totals totals,
             RunChange comparison,
-            Approval approval) {}
+            Approval approval,
+            List<Summary> corrections) {}
 
     /** Null until the run is approved. */
     record Approval(String fullName, String fullNameAr, Instant at) {}

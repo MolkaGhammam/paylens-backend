@@ -17,9 +17,10 @@ spring:
 paylens:
   jwt:
     secret: ${JWT_SECRET}
-  # Dev profile only: the last month the demo story calculates and approves.
+  # Dev profile only: the last months the demo story approves and pays.
   demo:
-    approved-until: 2026-12
+    approved-until: 2027-01
+    paid-until: 2026-12
 
 management:
   endpoints:

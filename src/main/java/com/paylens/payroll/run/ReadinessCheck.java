@@ -20,7 +20,7 @@ import org.springframework.stereotype.Component;
  * their first day employed in it and a family situation.
  */
 @Component
-class ReadinessCheck {
+public class ReadinessCheck {
 
     enum Status {
         READY,
@@ -93,7 +93,7 @@ class ReadinessCheck {
     }
 
     /** One segment per salary in force during the days employed, oldest first. */
-    static List<Segment> segments(List<Salary> oldestFirst, Employee e, PayPeriod p) {
+    public static List<Segment> segments(List<Salary> oldestFirst, Employee e, PayPeriod p) {
         LocalDate start = later(e.getHireDate(), p.firstDay());
         LocalDate end = e.getEndDate() == null ? p.lastDay() : earlier(e.getEndDate(), p.lastDay());
         List<Segment> segments = new ArrayList<>();

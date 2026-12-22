@@ -1,6 +1,6 @@
-# Paylens: the 3-minute demo
+# Paylens: the 4-minute demo
 
-The demo shows the January 2027 payroll of a fictional company, Medina Co., on real data. January has a leaver, a joiner, five monthly inputs and a new rule version. Three people take part:
+The demo follows the end of January 2027 at a fictional company, Medina Co.: January is paid, then a mistake in two people's inputs is corrected without rewriting the month. Four people take part:
 
 - Karim, in HR.
 - Leila, who runs payroll.
@@ -25,9 +25,10 @@ npm run dev                                           # http://localhost:5173
 
 On a fresh database, the first start replays the story through the real services. You end up with:
 
-- Seven employees. Mehdi Karoui joins on 1 January 2027.
-- October, November and December 2026 approved. December's total net is 11,419.432.
-- January 2027 not opened yet.
+- Seven employees with their bank account (RIB), except Mehdi Karoui, whose RIB is missing.
+- October, November and December 2026 approved and paid on the last day of the month.
+- January 2027 approved on 28 January at 10:20 by Leila, with its five inputs, **not paid**. Total net 12,760.198.
+- In the dev profile, "today" is 5 February 2027 (`paylens.demo.today`), so payment dates and correction times follow the story.
 
 To start again from the beginning, run `docker compose down -v` (this deletes the demo database), then `docker compose up -d` and restart the backend.
 
@@ -35,36 +36,44 @@ On the Sign in screen, the buttons sign in as each person. The password is `pass
 
 ## The demo
 
-**1. Karim records a leaver (20 seconds).**
+**1. Karim adds Mehdi's bank account (30 seconds).**
 
-1. Sign in as **Karim**, open **Employees**, then **Walid Chaabane**.
-2. Under **Leaving date**, enter **15 January 2027** and save.
+1. Sign in as **Karim**, open **Employees**, then **Mehdi Karoui**. His bank account is missing.
+2. Type the RIB `99 123 0003310610277 25`. Paylens says the last 2 digits (the key) do not match.
+3. Fix it to `99 123 0003310610277 52` and save.
 
-**2. Karim enters January's inputs (40 seconds).**
+**2. Leila pays January (1 minute).**
 
-1. Open **Monthly inputs**. It opens on January 2027.
-2. Add: Amira Ben Salah a **bonus of 500.000**, Youssef Gharbi **10 overtime hours**, Sarra Mejri **2 days of unpaid absence**, Hichem Jaziri an **expense reimbursement of 120.000**, Walid Chaabane a **salary advance of 200.000**. The big number reads **5 inputs**.
+1. Sign in as **Leila**, open **Payroll runs**, then **January 2027** (approved, not paid).
+2. **Pay January**. Step 1 shows **7 transfers, 12,760.198 TND**. Download the bank file.
+3. Step 2: payment date **31 January 2027**, **Mark as paid**. The door says **Paid**.
 
-**3. Leila opens and calculates January (1 minute).**
+**3. A mistake is found (1 minute).**
 
-1. Sign in as **Leila**, open **Payroll runs**, click **Open January 2027**.
-2. Step 1 says **7 of 7 ready, 5 inputs**, rules **2027.1**. Walid shows "Leaves 15 Jan", Mehdi "Joined 1 Jan".
-3. **Next: calculate**, then **Calculate**. Total net **12,760.198 TND**, **+1,340.766 compared with December**.
-4. "What changed" lists, biggest first: Mehdi joined, Walid left on 15 January with his advance, Amira's bonus, Youssef's overtime, Sarra's absence, Hichem's reimbursement, then **CSS 0.5% → 1% (rules 2027.1)**. The lines add up to the difference.
-5. **Next: approve**, then **Approve and lock**.
+Amira's bonus should have been 700.000, not 500.000, and Youssef worked 16 overtime hours, not 10.
 
-**4. Amira reads her payslip (1 minute).**
+1. As Leila, **Open a correction**, write a reason, pick Amira and Youssef.
+2. Sign in as **Karim**, open **Monthly inputs**, January 2027, correction 1. Only Amira and Youssef can be edited. Change the bonus to 700.000 and the overtime to 16.
 
-1. Sign in as **Amira** and open **January 2027**: net **2,447.226**.
-2. On taxes withheld, open **Why?**: IRPP is **535.001 on her salary plus 149.028 on her bonus**, the bonus taxed once as a one-off. CSS shows rule **2027.1, 1%**.
-3. Switch to **FR** or **ع** (Arabic, right to left): the same explanation.
+**4. Leila calculates and pays the correction (1 minute).**
 
-Optional: as Leila, **Payroll rules** shows 2026.1 and 2027.1 side by side, with the CSS row marked.
+1. As Leila, **Continue correction 1**, then **Calculate**: **+209.498** (Amira +119.221, Youssef +90.277), employer cost +411.434.
+2. **Approve**, download the bank file (2 transfers, 209.498), and mark it paid on **5 February 2027**.
+3. The original January run still says 12,760.198. **History** shows every step.
+
+**5. Amira reads her payslip (1 minute).**
+
+1. Sign in as **Amira** and open **January 2027**: net **2,566.447**, "Corrected on 4 February", with the original one click away.
+2. Click **Download PDF**, and save the French *bulletin de paie* from the browser's print dialog. Switch to **ع** for the Arabic version, right to left.
 
 ## What to say while it runs
 
-- **A month is cut into segments.** Walid is paid 15 of 31 days; a raise can start on any day ([ADR 0010](adr/0010-proration-by-segments.md)).
-- **One-off pay is taxed once.** A bonus is not multiplied by 12 ([ADR 0009](adr/0009-pay-items-and-one-off-tax.md)).
+- **An approved run is never edited.** A correction is a new run with new payslip versions; the original stays provable ([ADR 0011](adr/0011-correction-run.md)).
+- **The difference is read, not recalculated.** Each line is the new version minus the one before.
+- **A typo in a RIB is caught before money moves.** The key is a checksum ([ADR 0012](adr/0012-bank-file-and-rib.md)).
+- **The bank file is plain and documented**, and each transfer is stored as proof of who was paid, where.
+- **The PDF is a print page**, so Arabic works and no library is needed ([ADR 0013](adr/0013-payslip-pdf-as-print-page.md)).
 - **Rules are dated data.** January uses 2027.1; December stays on 2026.1 forever.
-- **Nothing is half-saved.** If one person's net would be negative, the whole calculation is refused and names them.
 - **Money is never a float.** Every line is rounded once, half up, to the millime ([ADR 0008](adr/0008-rounding.md)).
+
+The Phase 2 story (leaver, inputs, calculating January) is in the [Phase 2 report](PHASE_2_REPORT.md); it is now replayed by the seed before the demo starts.

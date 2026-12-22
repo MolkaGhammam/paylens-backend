@@ -1,5 +1,6 @@
 package com.paylens.employee;
 
+import com.paylens.employee.EmployeeForms.BankAccount;
 import com.paylens.employee.EmployeeForms.EmployeeChanges;
 import com.paylens.employee.EmployeeForms.EndDate;
 import com.paylens.employee.EmployeeForms.NewEmployee;
@@ -68,5 +69,10 @@ class EmployeeController {
             @RequestBody EndDate form,
             @AuthenticationPrincipal Jwt jwt) {
         return service.setEndDate(number, form.endDate(), jwt.getSubject());
+    }
+
+    @PutMapping("/{number}/bank-account")
+    EmployeeView setBankAccount(@PathVariable String number, @RequestBody BankAccount form) {
+        return service.setBankAccount(number, form.rib());
     }
 }

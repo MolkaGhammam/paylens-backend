@@ -2,3 +2,5 @@
 paylens:
   demo:
     approved-until: 2026-11
+    # and pay nothing: November stays approved.
+    paid-until: ""
